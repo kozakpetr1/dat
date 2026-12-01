@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL – regulární výrazy (REGEXP / RLIKE) — VOŠ, SPŠ a SOŠ Varnsdorf</title>
+<meta name="description" content="Výuková one-page prezentace: regulární výrazy v MySQL / MariaDB – operátory REGEXP a RLIKE, znakové třídy, kotvy, kvantifikátory, skupiny, funkce REGEXP_REPLACE / REGEXP_SUBSTR a vzorové masky pro e-mail, telefon, PSČ, rodné číslo a další, včetně interaktivního testeru.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,400;0,600;0,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-top:#003b4b;--bg-bottom:#006783;--text:#fff;
+  --yellow:#ffd400;--yellow2:#ffea80;--blue:#41d7ff;--blue2:#00c0f3;
+  --green:#a6ce39;--green2:#c2dd78;--panel:rgba(0,27,34,.48);
+  --panel2:rgba(0,27,34,.68);--muted:rgba(255,255,255,.62);
+  --sidebar:280px;--danger:#ef4444;--pink:#ff8fb1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Raleway,sans-serif;color:var(--text);background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom)) fixed;line-height:1.6}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:
+ radial-gradient(circle at 78% 8%,rgba(65,215,255,.10),transparent 25%),
+ radial-gradient(circle at 18% 70%,rgba(166,206,57,.07),transparent 25%)}
+a{color:inherit}
+aside{position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:2rem 1.5rem;background:rgba(0,20,26,.76);backdrop-filter:blur(20px);z-index:10;overflow-y:auto}
+main{margin-left:var(--sidebar);max-width:1250px;padding:3.5rem 3rem 5rem}
+.logo{display:flex;align-items:center;gap:1rem;text-decoration:none;margin-bottom:2.2rem}
+.logo svg{width:50px;height:43px;flex:none}.logo b{font-size:.84rem;line-height:1.25;letter-spacing:.05em}.logo span{color:var(--blue)}
+.nav-title{font-size:.72rem;letter-spacing:.16em;color:var(--muted);font-weight:700;margin-bottom:1rem}
+nav ul{list-style:none;margin:0}nav li{margin-bottom:.1rem;padding:0}nav li:before{display:none}
+nav a{display:flex;gap:.75rem;align-items:center;text-decoration:none;color:rgba(255,255,255,.68);padding:.5rem .9rem;font-weight:600;font-size:.86rem;border-left:3px solid transparent;transition:.2s}
+nav a:hover,nav a.active{color:#fff;background:rgba(65,215,255,.09);border-left-color:var(--blue)}
+.side-note{margin-top:1.8rem;color:var(--muted);font-size:.72rem}
+section{scroll-margin-top:2rem;margin-bottom:5.5rem}
+.eyebrow{color:var(--blue);font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.16em}
+h1{font-size:clamp(2.7rem,6vw,5.2rem);line-height:1.02;letter-spacing:-.045em;margin:.6rem 0 1.4rem}
+h1 em{font-style:normal;color:var(--yellow)}
+h2{font-size:clamp(1.9rem,4vw,2.7rem);line-height:1.15;margin:.35rem 0 1.2rem;letter-spacing:-.025em}
+h3{font-size:1.35rem;line-height:1.25;margin-bottom:.65rem}
+h4{font-size:1rem;margin-bottom:.4rem}
+p{margin-bottom:1rem}strong{font-weight:700}.muted{color:var(--muted)}
+.lead{font-size:1.18rem;font-weight:200;line-height:1.7}
+.hero{min-height:78vh;display:flex;align-items:center}
+.hero-inner{max-width:940px}
+.hero-kicker{display:inline-flex;align-items:center;gap:.55rem;color:var(--green);font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:.76rem}
+.hero-kicker:before{content:"";width:28px;height:3px;background:var(--green)}
+.hero-sub{max-width:780px;font-size:1.28rem;color:rgba(255,255,255,.84);font-weight:200}
+.chips{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.8rem}.chip{padding:.42rem .75rem;background:rgba(255,255,255,.07);font-size:.8rem;font-weight:600;font-family:Consolas,monospace}
+.panel{background:var(--panel);backdrop-filter:blur(12px);box-shadow:0 12px 35px rgba(0,0,0,.22);padding:2rem}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.grid2>*,.grid3>*,.grid4>*{min-width:0}
+.card{background:rgba(0,20,26,.34);padding:1.45rem;min-height:100%}
+.card.accent-blue{border-top:3px solid var(--blue)}.card.accent-yellow{border-top:3px solid var(--yellow)}.card.accent-green{border-top:3px solid var(--green)}.card.accent-red{border-top:3px solid var(--danger)}
+.card p:last-child{margin-bottom:0}
+.question{font-size:1.55rem;font-weight:600;line-height:1.3}.answer{margin-top:1.1rem;padding-left:1rem;border-left:3px solid var(--yellow)}
+.badge{display:inline-block;padding:.18rem .5rem;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem}
+.b-blue{background:rgba(65,215,255,.14);color:var(--blue)}.b-yellow{background:rgba(255,212,0,.14);color:var(--yellow)}.b-green{background:rgba(166,206,57,.14);color:var(--green)}.b-red{background:rgba(239,68,68,.16);color:#ff8a8a}
+.callout{margin-top:1.4rem;padding:1.1rem 1.25rem;border-left:4px solid var(--blue);background:rgba(65,215,255,.07)}.callout.yellow{border-left-color:var(--yellow);background:rgba(255,212,0,.07)}.callout.green{border-left-color:var(--green);background:rgba(166,206,57,.07)}.callout.red{border-left-color:var(--danger);background:rgba(239,68,68,.08)}
+ul{list-style:none;margin:.7rem 0}li{padding:.28rem 0 .28rem 1.35rem;position:relative}li:before{content:"";position:absolute;left:0;top:.78em;width:.72em;height:.72em;background:var(--yellow);clip-path:polygon(0 0,100% 50%,0 100%,20% 50%)}
+.code{font-family:Consolas,monospace;background:rgba(0,0,0,.3);padding:.12rem .35rem;color:var(--yellow2)}
+.sqlwrap{position:relative;margin:1rem 0}
+pre.sql{font-family:Consolas,monospace;font-size:.95rem;display:block;padding:1.3rem 1.5rem;line-height:1.75;white-space:pre;color:#fff;background:rgba(0,0,0,.38);overflow-x:auto}
+pre.sql .k{color:var(--yellow);font-weight:700}pre.sql .f{color:var(--blue)}pre.sql .s{color:var(--green2)}pre.sql .n{color:var(--pink)}pre.sql .c{color:var(--muted);font-style:italic}
+.copy{position:absolute;top:.5rem;right:.5rem;background:rgba(255,255,255,.08);border:0;color:var(--muted);font:600 .72rem Raleway,sans-serif;padding:.3rem .6rem;cursor:pointer;letter-spacing:.05em}
+.copy:hover{color:#fff;background:rgba(65,215,255,.18)}
+.table-wrap{overflow-x:auto}
+table.data{border-collapse:collapse;font-size:.88rem;width:100%}
+table.data th{text-align:left;color:var(--blue);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;background:rgba(0,20,26,.75);padding:.55rem .75rem;font-family:Consolas,monospace;white-space:nowrap}
+table.data td{padding:.45rem .75rem;background:rgba(0,20,26,.25);font-family:Consolas,monospace;white-space:nowrap}
+table.data tr:nth-child(even) td{background:rgba(255,255,255,.035)}
+table.data td.num{text-align:right}
+table.data td.sep,table.data th.sep{border-left:2px solid rgba(255,255,255,.25)}
+.null{color:var(--pink);font-style:italic}
+.tname{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:.2rem 0 .4rem;font-family:Consolas,monospace}
+.result-label{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:.4rem 0 .4rem}
+.compare{width:100%;border-collapse:collapse;font-size:.92rem}.compare th{text-align:left;color:var(--blue);font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;background:rgba(0,20,26,.75);padding:1rem}.compare td{padding:1rem;background:rgba(0,20,26,.25);vertical-align:top}.compare tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+.steps{display:grid;gap:1rem;margin-top:1.2rem}
+.step{display:grid;grid-template-columns:50px 1fr;gap:1rem;align-items:start}
+.step-num{width:42px;height:42px;display:grid;place-items:center;background:var(--blue2);color:#002d38;font-weight:700}
+.step h3{margin:.1rem 0 .2rem}.step p{color:rgba(255,255,255,.78);margin-bottom:0}
+.ex-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.ex-tabs button{background:rgba(255,255,255,.07);border:0;color:rgba(255,255,255,.8);font:700 .85rem Consolas,monospace;padding:.65rem 1rem;cursor:pointer;border-bottom:3px solid transparent}
+.ex-tabs button:hover{background:rgba(65,215,255,.12);color:#fff}
+.ex-tabs button.on{background:rgba(255,212,0,.14);color:var(--yellow);border-bottom-color:var(--yellow)}
+details{background:rgba(0,20,26,.34);margin-bottom:1rem;border-left:3px solid var(--green)}
+summary{cursor:pointer;padding:1.1rem 1.3rem;font-weight:600;font-size:1.05rem;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"▸";color:var(--green);margin-right:.6rem;display:inline-block;transition:transform .2s}
+details[open] summary:before{transform:rotate(90deg)}
+details .sol{padding:0 1.3rem 1.2rem}
+footer{padding:2rem 0;color:var(--muted);font-size:.75rem;border-top:1px solid rgba(255,255,255,.08)}
+.mobile{display:none}
+.ok{color:var(--green);font-weight:700}.no{color:#ff8a8a;font-weight:700}
+/* rozbor masky */
+.mask{display:flex;flex-wrap:wrap;gap:3px;margin:1rem 0 .4rem;font-family:Consolas,monospace;font-size:1.05rem}
+.mask span{padding:.45rem .55rem;background:rgba(0,0,0,.35);border-bottom:3px solid var(--c,var(--yellow));color:#fff;white-space:pre}
+.mask-legend{display:grid;grid-template-columns:auto 1fr;gap:.25rem .9rem;font-size:.9rem;margin-top:.6rem}
+.mask-legend code{font-family:Consolas,monospace;color:var(--c,var(--yellow));white-space:pre}
+/* tester */
+.t-input{width:100%;font:1rem Consolas,monospace;background:rgba(0,0,0,.4);color:#fff;border:1px solid rgba(255,255,255,.2);padding:.75rem 1rem}
+.t-input:focus{outline:2px solid var(--blue);border-color:transparent}
+textarea.t-input{min-height:230px;resize:vertical;line-height:1.7}
+.t-err{color:#ff8a8a;font-family:Consolas,monospace;font-size:.85rem;min-height:1.3em;margin:.4rem 0}
+#tOut td mark{background:rgba(255,212,0,.35);color:#fff}
+.t-opts{display:flex;gap:1.4rem;flex-wrap:wrap;align-items:center;margin:.8rem 0;font-size:.9rem}
+.t-opts label{display:flex;gap:.45rem;align-items:center;cursor:pointer}
+.count{display:inline-block;background:var(--yellow);color:#002d38;font-weight:700;padding:.1rem .5rem;margin-right:.4rem}
+@media(max-width:1200px){.grid4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:991px){
+ aside{display:none}.mobile{display:flex;position:sticky;top:0;z-index:20;background:rgba(0,20,26,.92);backdrop-filter:blur(15px);padding:.8rem 1rem;justify-content:space-between;align-items:center}.mobile .logo{margin:0}.mobile button{background:none;border:0;color:#fff;font-size:1.5rem}main{margin:0;padding:2rem 1.2rem}.hero{min-height:75vh}.grid2,.grid3,.grid4{grid-template-columns:1fr}.panel{padding:1.35rem}.compare{min-width:640px}}
+</style>
+</head>
+<body>
+<div class="mobile"><a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd400"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffea80"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#41d7ff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c0f3"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#c2dd78"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a6ce39"/></svg><b>VOŠ | SPŠ | SOŠ<br><span>Varnsdorf</span></b></a><button onclick="document.querySelector('aside').style.display='block'" aria-label="Menu">☰</button></div>
+
+<aside>
+<a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd400"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffea80"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#41d7ff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c0f3"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#c2dd78"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a6ce39"/></svg><b>VOŠ | SPŠ | SOŠ<br><span>Varnsdorf</span></b></a>
+<div class="nav-title">SQL • REGEXP / RLIKE</div>
+<nav><ul>
+<li><a class="active" href="#start">⌂ <span>Vzor místo výčtu</span></a></li>
+<li><a href="#like">≈ <span>LIKE nestačí</span></a></li>
+<li><a href="#data">▤ <span>Ukázková data</span></a></li>
+<li><a href="#syntax">⌕ <span>REGEXP a RLIKE</span></a></li>
+<li><a href="#blocks">▦ <span>Stavební kameny</span></a></li>
+<li><a href="#case">Aa <span>Velká písmena a diakritika</span></a></li>
+<li><a href="#masks">✉ <span>Vzorové masky</span></a></li>
+<li><a href="#birth">№ <span>Rodné číslo</span></a></li>
+<li><a href="#more">☰ <span>Další masky</span></a></li>
+<li><a href="#tester">▶ <span>Tester masek</span></a></li>
+<li><a href="#functions">ƒ <span>Funkce REGEXP_…</span></a></li>
+<li><a href="#practice-use">⚙ <span>Použití v praxi</span></a></li>
+<li><a href="#pitfalls">⚠ <span>Na co pozor?</span></a></li>
+<li><a href="#practice">✎ <span>Procvič si</span></a></li>
+<li><a href="#summary">→ <span>Co si odnést</span></a></li>
+</ul></nav>
+<div class="side-note">MySQL 8 / MariaDB 10.x<br>Navazuje na: operátory IN, ANY, ALL, EXISTS</div>
+</aside>
+
+<main>
+<!-- HERO -->
+<section id="start" class="hero">
+<div class="hero-inner">
+<div class="hero-kicker">SQL • DQL • MySQL / MariaDB</div>
+<h1>Vypadá to jako e-mail? <em>Regulární výrazy v SQL.</em></h1>
+<p class="hero-sub">Operátor <span class="code">LIKE</span> zná jen dva žolíky: <span class="code">%</span> a <span class="code">_</span>. Na otázku „je to platné telefonní číslo?“ nebo „má rodné číslo správný tvar?“ to nestačí. Na to máme <strong>regulární výrazy</strong> – malý jazyk pro popis tvaru textu.</p>
+<div class="chips"><span class="chip">REGEXP</span><span class="chip">RLIKE</span><span class="chip">NOT REGEXP</span><span class="chip">^ $</span><span class="chip">[0-9]</span><span class="chip">{n,m}</span><span class="chip">( | )</span><span class="chip">REGEXP_REPLACE</span><span class="chip">REGEXP_SUBSTR</span></div>
+<div class="callout yellow"><strong>K čemu to bude:</strong> kontrola vstupních dat (e-mail, telefon, PSČ, rodné číslo), hledání chybných záznamů, čištění a sjednocení formátu. Stejné regulární výrazy pak použiješ i v PHP, JavaScriptu, Pythonu nebo v HTML atributu <span class="code">pattern</span>.</div>
+</div>
+</section>
+
+<!-- 01 LIKE -->
+<section id="like">
+<div class="eyebrow">01 • PROČ</div><h2>Kde končí LIKE</h2>
+<p class="lead"><span class="code">LIKE</span> umí říct „začíná na N“ nebo „má přesně 5 znaků“. Neumí ale říct „<strong>pět číslic</strong>“, „<strong>písmena, pak zavináč, pak doména</strong>“ nebo „<strong>číslice 1 až 4, tečka, písmeno A až D</strong>“.</p>
+<div class="table-wrap"><table class="compare">
+<tr><th>Úloha</th><th>LIKE</th><th>REGEXP</th></tr>
+<tr><td>Jméno začíná na N</td><td><span class="code">name LIKE 'N%'</span></td><td><span class="code">name REGEXP '^N'</span></td></tr>
+<tr><td>Kód má přesně 3 znaky</td><td><span class="code">code LIKE '___'</span></td><td><span class="code">code REGEXP '^.{3}$'</span></td></tr>
+<tr><td>PSČ je 5 číslic, případně s mezerou</td><td class="no">nejde (<span class="code">_</span> je jakýkoli znak)</td><td><span class="code">zip REGEXP '^[0-9]{3} ?[0-9]{2}$'</span></td></tr>
+<tr><td>Třída ve tvaru 1.A až 4.D</td><td class="no">nejde</td><td><span class="code">name REGEXP '^[1-4][.][A-D]$'</span></td></tr>
+<tr><td>Kód je MAT, DAT nebo CJL</td><td>3× LIKE spojené OR</td><td><span class="code">code REGEXP '^(MAT|DAT|CJL)$'</span></td></tr>
+</table></div>
+<div class="grid2" style="margin-top:1.5rem">
+<div class="card accent-yellow"><span class="badge b-yellow">LIKE</span><h3>Vzor musí sedět na celý text</h3><p><span class="code">'xabcx' LIKE 'abc'</span> → <span class="no">0</span>. Pro „obsahuje“ musíš psát <span class="code">'%abc%'</span>.</p></div>
+<div class="card accent-blue"><span class="badge b-blue">REGEXP</span><h3>Stačí najít vzor kdekoli</h3><p><span class="code">'xabcx' REGEXP 'abc'</span> → <span class="ok">1</span>. Pro „celý text“ musíš vzor ukotvit: <span class="code">'^abc$'</span>.</p></div>
+</div>
+<div class="callout red"><strong>Nejčastější chyba vůbec:</strong> zapomenuté <span class="code">^</span> a <span class="code">$</span>. Výraz <span class="code">'[0-9]{5}'</span> projde i pro <span class="code">'abc123456xyz'</span> – někde uvnitř přece pět číslic je. Při <strong>kontrole formátu</strong> vždy kotvi začátek i konec.</div>
+</section>
+
+<!-- 02 DATA -->
+<section id="data">
+<div class="eyebrow">02 • UKÁZKOVÁ DATA</div><h2>Přihlášky ke studiu</h2>
+<p class="lead">Škola sbírá přihlášky z webového formuláře, který nic nekontroloval. V tabulce <span class="code">applicants</span> jsou proto správné i chybné údaje – ideální materiál na hledání chyb.</p>
+<div class="tname">applicants</div>
+<div class="table-wrap"><table class="data">
+<tr><th>id</th><th>name</th><th>email</th><th>phone</th><th>birth_no</th><th>zip</th></tr>
+<tr><td>1</td><td>Jan Novák</td><td>jan.novak@seznam.cz</td><td>+420 603 123 456</td><td>080512/1229</td><td>407 47</td></tr>
+<tr><td>2</td><td>Eva Svobodová</td><td>eva.svobodova@gmail.com</td><td>777888999</td><td>085724/0018</td><td>40747</td></tr>
+<tr><td>3</td><td>Petr Dvořák</td><td>petr@dvorak</td><td>603 12 34 56</td><td>091301/1234</td><td>407 7</td></tr>
+<tr><td>4</td><td>Lucie Černá</td><td>lucie..cerna@email.cz</td><td>+420777123456</td><td>0952080041</td><td>40801</td></tr>
+<tr><td>5</td><td>Tomáš Malý</td><td>tomas malý@post.cz</td><td>412 372 041</td><td>08042/1234</td><td>408 01</td></tr>
+<tr><td>6</td><td>Anna Králová</td><td>ANNA.KRALOVA@SEZNAM.CZ</td><td>00420 777 123 456</td><td>085631/1236</td><td class="null">NULL</td></tr>
+<tr><td>7</td><td>Jiří Procházka</td><td class="null">NULL</td><td>+421 905 123 456</td><td>080229/0005</td><td>407 01</td></tr>
+</table></div>
+<p class="muted" style="margin-top:1rem">Data jsou smyšlená. Rodná čísla jsou vymyšlená tak, aby šla dobře ukázat kontrola formátu i kontrolního součtu.</p>
+<details><summary>Skript pro vytvoření tabulky – zkopíruj a vyzkoušej</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">CREATE TABLE applicants (
+  id       INT AUTO_INCREMENT PRIMARY KEY,
+  name     VARCHAR(50) NOT NULL,
+  email    VARCHAR(100),
+  phone    VARCHAR(20),
+  birth_no VARCHAR(11),
+  zip      VARCHAR(6)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_czech_ci;
+
+INSERT INTO applicants (name, email, phone, birth_no, zip) VALUES
+ ('Jan Novák',      'jan.novak@seznam.cz',    '+420 603 123 456',  '080512/1229', '407 47'),
+ ('Eva Svobodová',  'eva.svobodova@gmail.com','777888999',         '085724/0018', '40747'),
+ ('Petr Dvořák',    'petr@dvorak',            '603 12 34 56',      '091301/1234', '407 7'),
+ ('Lucie Černá',    'lucie..cerna@email.cz',  '+420777123456',     '0952080041',  '40801'),
+ ('Tomáš Malý',     'tomas malý@post.cz',     '412 372 041',       '08042/1234',  '408 01'),
+ ('Anna Králová',   'ANNA.KRALOVA@SEZNAM.CZ', '00420 777 123 456', '085631/1236', NULL),
+ ('Jiří Procházka', NULL,                     '+421 905 123 456',  '080229/0005', '407 01');</pre></div>
+</div></details>
+</section>
+
+<!-- 03 SYNTAX -->
+<section id="syntax">
+<div class="eyebrow">03 • OPERÁTOR</div><h2>REGEXP, RLIKE a NOT REGEXP</h2>
+<p class="lead"><span class="code">text REGEXP 'vzor'</span> vrátí <strong>1</strong>, když text obsahuje část odpovídající vzoru, jinak <strong>0</strong>. <span class="code">RLIKE</span> je jen jiný název – <span class="code">REGEXP</span> a <span class="code">RLIKE</span> jsou zaměnitelné.</p>
+<div class="grid2">
+<div>
+<div class="sqlwrap"><pre class="sql">-- PSČ v regionu 407xx a 408xx
+SELECT name, zip
+FROM applicants
+WHERE zip REGEXP '^40[78]';
+
+-- totéž, jen jiný název operátoru
+SELECT name, zip
+FROM applicants
+WHERE zip RLIKE '^40[78]';</pre></div>
+<p class="result-label">Výsledek – 6 řádků</p>
+<p class="muted">Všichni kromě Králové – její <span class="code">zip</span> je <span class="null">NULL</span>.</p>
+</div>
+<div>
+<div class="sqlwrap"><pre class="sql">-- výsledek jako sloupec: 1 / 0 / NULL
+SELECT name, zip,
+       zip REGEXP '^[0-9]{3} ?[0-9]{2}$' AS zip_ok
+FROM applicants;</pre></div>
+<div class="table-wrap"><table class="data">
+<tr><th>name</th><th>zip</th><th>zip_ok</th></tr>
+<tr><td>Jan Novák</td><td>407 47</td><td class="num ok">1</td></tr>
+<tr><td>Eva Svobodová</td><td>40747</td><td class="num ok">1</td></tr>
+<tr><td>Petr Dvořák</td><td>407 7</td><td class="num no">0</td></tr>
+<tr><td>Lucie Černá</td><td>40801</td><td class="num ok">1</td></tr>
+<tr><td>Tomáš Malý</td><td>408 01</td><td class="num ok">1</td></tr>
+<tr><td>Anna Králová</td><td class="null">NULL</td><td class="num null">NULL</td></tr>
+<tr><td>Jiří Procházka</td><td>407 01</td><td class="num ok">1</td></tr>
+</table></div>
+</div>
+</div>
+<div class="grid3" style="margin-top:1.5rem">
+<div class="card accent-blue"><h3 class="code" style="background:none;padding:0">REGEXP / RLIKE</h3><p>Vrací 1, když se vzor najde. Ve <span class="code">WHERE</span> projde řádek.</p></div>
+<div class="card accent-yellow"><h3 class="code" style="background:none;padding:0">NOT REGEXP</h3><p>Opak: „neodpovídá vzoru“. Ideální pro <strong>hledání chybných dat</strong>.</p></div>
+<div class="card accent-red"><h3 class="code" style="background:none;padding:0">NULL REGEXP …</h3><p>Vrací <span class="null">NULL</span> (UNKNOWN). Řádek neprojde ani přes REGEXP, ani přes NOT REGEXP!</p></div>
+</div>
+<div class="callout"><strong>Pamatuješ si z minulé kapitoly?</strong> <span class="code">WHERE</span> propouští jen TRUE. Pokud chceš najít „špatné nebo chybějící“ e-maily, musíš <span class="code">NULL</span> přidat ručně: <span class="code">WHERE email NOT REGEXP '…' OR email IS NULL</span>.</div>
+</section>
+
+<!-- 04 BLOCKS -->
+<section id="blocks">
+<div class="eyebrow">04 • STAVEBNÍ KAMENY</div><h2>Z čeho se skládá vzor</h2>
+<p class="lead">Regulární výraz se čte zleva doprava. Každá část popisuje, <strong>jaký znak</strong> má na daném místě být a <strong>kolikrát</strong>. Stačí ti pět skupin symbolů.</p>
+
+<div class="grid2">
+<div class="panel">
+<span class="badge b-yellow">1 • Jaký znak</span>
+<div class="table-wrap"><table class="data">
+<tr><th>Zápis</th><th>Význam</th><th>Příklad</th></tr>
+<tr><td>a</td><td>přesně znak a</td><td>'abc' → „abc“</td></tr>
+<tr><td>.</td><td>libovolný jeden znak</td><td>'a.c' → abc, a7c, a c</td></tr>
+<tr><td>[abc]</td><td>jeden ze znaků</td><td>'[aeiou]' → samohláska</td></tr>
+<tr><td>[0-9]</td><td>rozsah: číslice</td><td>'[0-9]' → 0 až 9</td></tr>
+<tr><td>[a-z]</td><td>rozsah: písmena a–z</td><td>bez diakritiky!</td></tr>
+<tr><td>[^0-9]</td><td>cokoli <strong>kromě</strong></td><td>^ uvnitř [ ] = negace</td></tr>
+<tr><td>[.] [+]</td><td>tečka, plus doslova</td><td>uvnitř [ ] ztrácí zvl. význam</td></tr>
+</table></div>
+</div>
+<div class="panel">
+<span class="badge b-blue">2 • Kolikrát</span>
+<div class="table-wrap"><table class="data">
+<tr><th>Zápis</th><th>Význam</th><th>Příklad</th></tr>
+<tr><td>?</td><td>0× nebo 1× (nepovinné)</td><td>'colou?r' → color, colour</td></tr>
+<tr><td>*</td><td>0× a víckrát</td><td>'ab*c' → ac, abc, abbc</td></tr>
+<tr><td>+</td><td>1× a víckrát</td><td>'[0-9]+' → aspoň 1 číslice</td></tr>
+<tr><td>{n}</td><td>přesně n×</td><td>'[0-9]{5}' → 5 číslic</td></tr>
+<tr><td>{n,m}</td><td>n až m×</td><td>'[0-9]{3,4}' → 3–4 číslice</td></tr>
+<tr><td>{n,}</td><td>aspoň n×</td><td>'[a-z]{2,}' → 2+ písmen</td></tr>
+</table></div>
+<p class="muted" style="margin-top:.6rem">Kvantifikátor platí pro <strong>bezprostředně předchozí</strong> znak, třídu <span class="code">[…]</span> nebo skupinu <span class="code">(…)</span>.</p>
+</div>
+<div class="panel">
+<span class="badge b-green">3 • Kde</span>
+<div class="table-wrap"><table class="data">
+<tr><th>Zápis</th><th>Význam</th><th>Příklad</th></tr>
+<tr><td>^</td><td>začátek textu</td><td>'^N' → začíná na N</td></tr>
+<tr><td>$</td><td>konec textu</td><td>'ová$' → končí na „ová“</td></tr>
+<tr><td>^…$</td><td>celý text</td><td>'^[0-9]{5}$' → jen 5 číslic</td></tr>
+</table></div>
+</div>
+<div class="panel">
+<span class="badge b-red">4 • Skupiny a varianty</span>
+<div class="table-wrap"><table class="data">
+<tr><th>Zápis</th><th>Význam</th><th>Příklad</th></tr>
+<tr><td>a|b</td><td>a <strong>nebo</strong> b</td><td>'^(MAT|DAT)$'</td></tr>
+<tr><td>( … )</td><td>skupina</td><td>'(ab)+' → ab, abab</td></tr>
+<tr><td>( … )?</td><td>nepovinná skupina</td><td>'^([+]420 ?)?[0-9]{9}$'</td></tr>
+</table></div>
+</div>
+</div>
+
+<div class="panel" style="margin-top:1.5rem">
+<span class="badge b-yellow">5 • Zkratky a speciální znaky</span>
+<div class="table-wrap"><table class="compare">
+<tr><th>Zkratka</th><th>Odpovídá</th><th>Jak zapsat v SQL řetězci</th><th>Poznámka</th></tr>
+<tr><td><span class="code">[[:digit:]]</span></td><td>číslice</td><td><span class="code">'[[:digit:]]'</span></td><td>POSIX třída, funguje v MySQL i MariaDB</td></tr>
+<tr><td><span class="code">[[:alpha:]]</span></td><td>písmeno (i s diakritikou)</td><td><span class="code">'[[:alpha:]]'</span></td><td>dále <span class="code">[:alnum:]</span>, <span class="code">[:space:]</span>, <span class="code">[:upper:]</span>, <span class="code">[:lower:]</span></td></tr>
+<tr><td><span class="code">\d</span></td><td>číslice</td><td><span class="code">'\\d'</span></td><td>zpětné lomítko se v řetězci musí <strong>zdvojit</strong></td></tr>
+<tr><td><span class="code">\w</span>, <span class="code">\s</span></td><td>„slovní“ znak, mezera</td><td><span class="code">'\\w'</span>, <span class="code">'\\s'</span></td><td>MySQL 8 (ICU), MariaDB (PCRE)</td></tr>
+<tr><td><span class="code">\.</span></td><td>tečka doslova</td><td><span class="code">'\\.'</span> nebo <span class="code">'[.]'</span></td><td><span class="code">[.]</span> je čitelnější a nemusíš nic zdvojovat</td></tr>
+</table></div>
+<p style="margin-top:1rem">Speciální význam mají znaky <span class="code">. ^ $ * + ? ( ) [ ] { } | \</span>. Když je chceš doslova, dej je do hranatých závorek (<span class="code">[.]</span>, <span class="code">[+]</span>) nebo před ně napiš <span class="code">\\</span>.</p>
+</div>
+
+<h3 style="margin-top:2.2rem">Čtení vzoru krok za krokem</h3>
+<div class="grid2">
+<div>
+<div class="mask">
+<span style="--c:var(--green)">^</span><span style="--c:var(--yellow)">[1-4]</span><span style="--c:var(--blue)">[.]</span><span style="--c:var(--pink)">[A-D]</span><span style="--c:var(--green)">$</span>
+</div>
+<div class="mask-legend">
+<code style="--c:var(--green)">^</code><span>tady text začíná</span>
+<code style="--c:var(--yellow)">[1-4]</code><span>jedna číslice 1 až 4 (ročník)</span>
+<code style="--c:var(--blue)">[.]</code><span>tečka doslova</span>
+<code style="--c:var(--pink)">[A-D]</code><span>jedno písmeno A až D</span>
+<code style="--c:var(--green)">$</code><span>tady text končí</span>
+</div>
+</div>
+<div>
+<div class="table-wrap"><table class="data">
+<tr><th>text</th><th>'^[1-4][.][A-D]$'</th><th>proč</th></tr>
+<tr><td>2.A</td><td class="ok">1</td><td>vše sedí</td></tr>
+<tr><td>5.A</td><td class="no">0</td><td>5 není v 1–4</td></tr>
+<tr><td>2A</td><td class="no">0</td><td>chybí tečka</td></tr>
+<tr><td>2.AB</td><td class="no">0</td><td>po A má být konec</td></tr>
+<tr><td>2.b</td><td class="ok">1</td><td>REGEXP ignoruje velikost písmen (viz dál)</td></tr>
+</table></div>
+</div>
+</div>
+</section>
+
+<!-- 05 CASE -->
+<section id="case">
+<div class="eyebrow">05 • VELKÁ PÍSMENA A DIAKRITIKA</div><h2>Aa, Č a ř: na co si dát pozor</h2>
+<p class="lead">Chování REGEXP závisí na <strong>collation</strong> (porovnávání) sloupce. U běžných <span class="code">_ci</span> collation (<em>case insensitive</em>) se <strong>nerozlišují velká a malá písmena</strong>.</p>
+<div class="grid2">
+<div>
+<div class="sqlwrap"><pre class="sql">SELECT 'ABC' REGEXP 'abc';               -- 1
+SELECT 'Čech' REGEXP '^č';               -- 1
+
+-- rozlišit velikost písmen:
+SELECT 'ABC' REGEXP '(?-i)abc';           -- 0
+SELECT 'ABC' COLLATE utf8mb4_bin
+             REGEXP 'abc';               -- 0
+
+-- jen MySQL 8: třetí parametr 'c'
+SELECT REGEXP_LIKE('ABC', 'abc', 'c');   -- 0</pre></div>
+</div>
+<div>
+<div class="card accent-yellow"><h3>Kdy na velikosti záleží</h3>
+<p>Typicky u <strong>hesla</strong>: „aspoň jedno velké písmeno“. Vzor <span class="code">'[A-Z]'</span> v <span class="code">_ci</span> collation projde i pro <span class="code">'heslo123'</span>, protože malé „h“ se bere jako „H“.</p>
+<p>Řešení: přepínač <span class="code">(?-i)</span> na začátku vzoru, nebo binární collation <span class="code">COLLATE utf8mb4_bin</span>.</p></div>
+</div>
+</div>
+<div class="grid2" style="margin-top:1.5rem">
+<div>
+<h3>Diakritika není v rozsahu a–z</h3>
+<div class="sqlwrap"><pre class="sql">SELECT 'čaj' REGEXP '^[a-z]+$';          -- 0 !
+SELECT 'čaj' REGEXP '^[a-záčďéěíňóřšťúůýž]+$'; -- 1
+SELECT 'Žába' REGEXP '^[[:alpha:]]+$';  -- 1</pre></div>
+<p class="muted">Rozsah <span class="code">a-z</span> znamená „znaky s kódem od a do z“ – česká písmena s háčky a čárkami mají kódy úplně jinde. Pro česká jména vypiš diakritiku do třídy, nebo použij <span class="code">[[:alpha:]]</span>.</p>
+</div>
+<div>
+<h3>Hledání podle písmen s diakritikou</h3>
+<div class="sqlwrap"><pre class="sql">-- jména obsahující ř, ž nebo š
+SELECT name FROM applicants
+WHERE name REGEXP 'ř|ž|š';</pre></div>
+<p class="result-label">Výsledek: Petr Dvořák, Tomáš Malý, Jiří Procházka</p>
+<p class="muted">REGEXP rozlišuje „r“ a „ř“, i když <span class="code">=</span> a <span class="code">LIKE</span> by v některých collation (např. <span class="code">utf8mb4_general_ci</span>) „š“ a „s“ považovaly za stejné.</p>
+</div>
+</div>
+<div class="callout"><strong>Verze serveru:</strong> MySQL od verze 8.0 používá knihovnu <strong>ICU</strong>, MariaDB knihovnu <strong>PCRE</strong>. Obě plně podporují UTF-8, <span class="code">\d</span>, <span class="code">\w</span> i přepínač <span class="code">(?i)</span> / <span class="code">(?-i)</span>. Staré MySQL 5.7 mělo jednodušší knihovnu – fungovaly jen POSIX třídy (<span class="code">[[:digit:]]</span>) a s diakritikou bývaly potíže. Vzory v této kapitole jsou napsané tak, aby fungovaly všude.</div>
+</section>
+
+<!-- 06 MASKS -->
+<section id="masks">
+<div class="eyebrow">06 • VZOROVÉ MASKY</div><h2>E-mail, telefon a PSČ</h2>
+<p class="lead">Masku si vždy postav z <strong>popisu formátu slovy</strong>. Pak ji rozděl na kousky a každý přelož do regulárního výrazu.</p>
+
+<!-- EMAIL -->
+<div class="panel">
+<span class="badge b-yellow">E-mail</span>
+<h3>„Něco, zavináč, doména, tečka, aspoň dvě písmena“</h3>
+<div class="mask">
+<span style="--c:var(--green)">^</span><span style="--c:var(--yellow)">[a-z0-9._%+-]+</span><span style="--c:var(--blue)">@</span><span style="--c:var(--pink)">[a-z0-9.-]+</span><span style="--c:var(--blue)">[.]</span><span style="--c:var(--yellow)">[a-z]{2,}</span><span style="--c:var(--green)">$</span>
+</div>
+<div class="mask-legend">
+<code style="--c:var(--yellow)">[a-z0-9._%+-]+</code><span>jméno schránky: písmena, číslice a znaky . _ % + - (aspoň jeden)</span>
+<code style="--c:var(--blue)">@</code><span>zavináč</span>
+<code style="--c:var(--pink)">[a-z0-9.-]+</code><span>doména (např. <span class="code">seznam</span>, <span class="code">mail.skola</span>)</span>
+<code style="--c:var(--blue)">[.]</code><span>tečka doslova</span>
+<code style="--c:var(--yellow)">[a-z]{2,}</code><span>koncovka domény: <span class="code">cz</span>, <span class="code">com</span>, <span class="code">info</span>…</span>
+</div>
+<div class="grid2" style="margin-top:1.2rem">
+<div class="sqlwrap"><pre class="sql">-- chybné nebo chybějící e-maily
+SELECT name, email
+FROM applicants
+WHERE email NOT REGEXP
+      '^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$'
+   OR email IS NULL;</pre></div>
+<div><div class="table-wrap"><table class="data">
+<tr><th>name</th><th>email</th><th>proč</th></tr>
+<tr><td>Petr Dvořák</td><td>petr@dvorak</td><td>chybí .koncovka</td></tr>
+<tr><td>Tomáš Malý</td><td>tomas malý@post.cz</td><td>mezera a ý</td></tr>
+<tr><td>Jiří Procházka</td><td class="null">NULL</td><td>chybí úplně</td></tr>
+</table></div>
+<p class="muted" style="margin-top:.6rem"><span class="code">ANNA.KRALOVA@SEZNAM.CZ</span> projde – velikost písmen se nerozlišuje.</p></div>
+</div>
+<div class="callout yellow"><strong>Lucie: <span class="code">lucie..cerna@email.cz</span></strong> maskou projde, přestože dvě tečky za sebou nejsou povolené. Přísnější verze: <span class="code">'^[a-z0-9_%+-]+([.][a-z0-9_%+-]+)*@[a-z0-9-]+([.][a-z0-9-]+)*[.][a-z]{2,}$'</span> – tečka smí být jen <em>mezi</em> skupinami znaků. Dokonalá e-mailová maska neexistuje; v praxi stačí rozumná kontrola a ověřovací e-mail.</div>
+</div>
+
+<!-- TELEFON -->
+<div class="panel" style="margin-top:1.5rem">
+<span class="badge b-blue">Telefon (ČR)</span>
+<h3>„Nepovinně +420, pak 9 číslic po trojicích, mezery nepovinné“</h3>
+<div class="mask">
+<span style="--c:var(--green)">^</span><span style="--c:var(--blue)">([+]420 ?)?</span><span style="--c:var(--yellow)">[2-9][0-9]{2}</span><span style="--c:var(--pink)"> ?</span><span style="--c:var(--yellow)">[0-9]{3}</span><span style="--c:var(--pink)"> ?</span><span style="--c:var(--yellow)">[0-9]{3}</span><span style="--c:var(--green)">$</span>
+</div>
+<div class="mask-legend">
+<code style="--c:var(--blue)">([+]420 ?)?</code><span>celá skupina „+420 a možná mezera“ je nepovinná</span>
+<code style="--c:var(--yellow)">[2-9][0-9]{2}</code><span>první trojice; česká čísla nezačínají 0 ani 1</span>
+<code style="--c:var(--pink)"> ?</code><span>nepovinná mezera</span>
+<code style="--c:var(--yellow)">[0-9]{3}</code><span>další trojice číslic</span>
+</div>
+<div class="grid2" style="margin-top:1.2rem">
+<div class="sqlwrap"><pre class="sql">SELECT name, phone,
+  phone REGEXP
+    '^([+]420 ?)?[2-9][0-9]{2} ?[0-9]{3} ?[0-9]{3}$'
+    AS ok_cz,
+  phone REGEXP
+    '^((00|[+])420 ?)?[67][0-9]{2} ?[0-9]{3} ?[0-9]{3}$'
+    AS mobil
+FROM applicants;</pre></div>
+<div class="table-wrap"><table class="data">
+<tr><th>phone</th><th>ok_cz</th><th>mobil</th></tr>
+<tr><td>+420 603 123 456</td><td class="ok">1</td><td class="ok">1</td></tr>
+<tr><td>777888999</td><td class="ok">1</td><td class="ok">1</td></tr>
+<tr><td>603 12 34 56</td><td class="no">0</td><td class="no">0</td></tr>
+<tr><td>+420777123456</td><td class="ok">1</td><td class="ok">1</td></tr>
+<tr><td>412 372 041</td><td class="ok">1</td><td class="no">0</td></tr>
+<tr><td>00420 777 123 456</td><td class="no">0</td><td class="ok">1</td></tr>
+<tr><td>+421 905 123 456</td><td class="no">0</td><td class="no">0</td></tr>
+</table></div>
+</div>
+<p class="muted">Druhá maska hledá jen <strong>mobilní</strong> čísla (začínají 6 nebo 7) a jako předvolbu přijímá i <span class="code">00420</span>. Pevná linka <span class="code">412…</span> mobilem není, slovenské <span class="code">+421</span> neprojde ani jednou.</p>
+</div>
+
+<!-- PSČ -->
+<div class="grid2" style="margin-top:1.5rem">
+<div class="panel">
+<span class="badge b-green">PSČ</span>
+<h3>„3 číslice, nepovinná mezera, 2 číslice“</h3>
+<div class="mask"><span style="--c:var(--green)">^</span><span>[0-9]{3}</span><span style="--c:var(--pink)"> ?</span><span>[0-9]{2}</span><span style="--c:var(--green)">$</span></div>
+<p class="muted">Chybné je jen <span class="code">407 7</span> (Dvořák) – výsledek viz kapitola 03.</p>
+</div>
+<div class="panel">
+<span class="badge b-green">Kód předmětu</span>
+<h3>„Přesně tři velká písmena“</h3>
+<div class="mask"><span style="--c:var(--green)">^</span><span>[A-Z]{3}</span><span style="--c:var(--green)">$</span></div>
+<p class="muted">Kvůli <span class="code">_ci</span> by prošlo i <span class="code">mat</span>. Pro opravdu velká písmena: <span class="code">'(?-i)^[A-Z]{3}$'</span>.</p>
+</div>
+</div>
+</section>
+
+<!-- 07 BIRTH -->
+<section id="birth">
+<div class="eyebrow">07 • RODNÉ ČÍSLO</div><h2>Rodné číslo: tvar i kontrolní součet</h2>
+<p class="lead">Rodné číslo má tvar <span class="code">RRMMDD/XXXX</span>. Regulárním výrazem zkontrolujeme <strong>tvar</strong>, aritmetikou <strong>kontrolní součet</strong>. Ani jedno samo nestačí.</p>
+<div class="grid2">
+<div class="panel">
+<h3>Pravidla</h3>
+<ul>
+<li><strong>RR</strong> – poslední dvojčíslí roku narození</li>
+<li><strong>MM</strong> – měsíc <span class="code">01–12</span>; u žen <strong>+50</strong> (<span class="code">51–62</span>)</li>
+<li>od roku 2004 může být měsíc navíc <strong>+20</strong> (<span class="code">21–32</span>, u žen <span class="code">71–82</span>), když v daném dni dojdou čísla</li>
+<li><strong>DD</strong> – den <span class="code">01–31</span></li>
+<li>lomítko je nepovinné, za ním <strong>4 číslice</strong> (u narozených před rokem 1954 jen 3)</li>
+<li>desetimístné číslo musí být <strong>dělitelné 11</strong></li>
+</ul>
+</div>
+<div>
+<div class="mask" style="font-size:.9rem">
+<span style="--c:var(--green)">^</span><span style="--c:var(--yellow)">[0-9]{2}</span><span style="--c:var(--blue)">(0[1-9]|1[0-2]|2[1-9]|3[0-2]|5[1-9]|6[0-2]|7[1-9]|8[0-2])</span><span style="--c:var(--pink)">(0[1-9]|[12][0-9]|3[01])</span><span style="--c:var(--green)">/?</span><span style="--c:var(--yellow)">[0-9]{3,4}</span><span style="--c:var(--green)">$</span>
+</div>
+<div class="mask-legend">
+<code style="--c:var(--yellow)">[0-9]{2}</code><span>rok RR</span>
+<code style="--c:var(--blue)">(0[1-9]|1[0-2]|…)</code><span>měsíc: 01–12, 21–32, 51–62, 71–82 – každý rozsah jako jedna varianta</span>
+<code style="--c:var(--pink)">(0[1-9]|[12][0-9]|3[01])</code><span>den 01–31</span>
+<code style="--c:var(--green)">/?</code><span>nepovinné lomítko</span>
+<code style="--c:var(--yellow)">[0-9]{3,4}</code><span>koncovka – 3 nebo 4 číslice</span>
+</div>
+<div class="callout" style="margin-top:1rem">Číselné rozsahy jako „01 až 12“ regulární výraz neumí přímo. Rozložíme je na části: <span class="code">0[1-9]</span> (01–09) <strong>nebo</strong> <span class="code">1[0-2]</span> (10–12).</div>
+</div>
+</div>
+
+<h3 style="margin-top:2.2rem">Tvar + kontrolní součet v jednom dotazu</h3>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">SELECT name, birth_no,
+  birth_no REGEXP
+   '^[0-9]{2}(0[1-9]|1[0-2]|2[1-9]|3[0-2]|5[1-9]|6[0-2]|7[1-9]|8[0-2])(0[1-9]|[12][0-9]|3[01])/?[0-9]{3,4}$'
+     AS tvar,
+  CAST(REPLACE(birth_no, '/', '') AS UNSIGNED) % 11
+     AS zbytek
+FROM applicants;</pre></div>
+<div class="table-wrap"><table class="data">
+<tr><th>name</th><th>birth_no</th><th>tvar</th><th>zbytek</th><th class="sep">verdikt</th></tr>
+<tr><td>Jan Novák</td><td>080512/1229</td><td class="ok">1</td><td class="num ok">0</td><td class="sep ok">platné</td></tr>
+<tr><td>Eva Svobodová</td><td>085724/0018</td><td class="ok">1</td><td class="num no">8</td><td class="sep no">špatný součet</td></tr>
+<tr><td>Petr Dvořák</td><td>091301/1234</td><td class="no">0</td><td class="num">3</td><td class="sep no">13. měsíc</td></tr>
+<tr><td>Lucie Černá</td><td>0952080041</td><td class="ok">1</td><td class="num ok">0</td><td class="sep ok">platné</td></tr>
+<tr><td>Tomáš Malý</td><td>08042/1234</td><td class="no">0</td><td class="num">3</td><td class="sep no">5 číslic před /</td></tr>
+<tr><td>Anna Králová</td><td>085631/1236</td><td class="ok">1</td><td class="num ok">0</td><td class="sep" style="color:var(--yellow)">31. června?!</td></tr>
+<tr><td>Jiří Procházka</td><td>080229/0005</td><td class="ok">1</td><td class="num ok">0</td><td class="sep ok">platné (2008 přestupný)</td></tr>
+</table></div>
+</div>
+<div class="grid3" style="margin-top:1.5rem">
+<div class="card accent-green"><h3>Regulární výraz</h3><p>Pozná <strong>tvar</strong>: počet číslic, rozsah měsíce a dne, lomítko.</p></div>
+<div class="card accent-blue"><h3>Modulo 11</h3><p>Pozná <strong>překlep</strong>: přehozené nebo špatné číslice. <span class="code">%</span> je zbytek po dělení.</p></div>
+<div class="card accent-red"><h3>Co neodhalí ani jedno</h3><p>Neexistující datum jako <strong>31. června</strong>. Regulární výraz kalendář nezná. Na to slouží funkce pro datum (<span class="code">STR_TO_DATE</span>) nebo kontrola v aplikaci.</p></div>
+</div>
+<div class="callout"><strong>Zjednodušení:</strong> u čísel přidělených před rokem 1985 mohl být zbytek 10 a poslední číslice pak byla 0. Ve školní úloze tuto výjimku vynecháváme. Z rodného čísla jde vyčíst i pohlaví: 3. číslice <span class="code">5–8</span> znamená ženu, např. <span class="code">SUBSTRING(REPLACE(birth_no,'/',''), 3, 1) IN ('5','6','7','8')</span>.</div>
+</section>
+
+<!-- 08 MORE MASKS -->
+<section id="more">
+<div class="eyebrow">08 • DALŠÍ MASKY</div><h2>Katalog vzorových masek</h2>
+<p class="lead">Všechny masky jsou ověřené v MariaDB i MySQL 8. Kliknutím na „Vyzkoušet“ masku přeneseš do testeru níže.</p>
+<div class="table-wrap"><table class="compare" id="maskTable">
+<tr><th>Co</th><th>Maska</th><th>Projde</th><th>Neprojde</th><th></th></tr>
+</table></div>
+<div class="callout yellow"><strong>Heslo jednou maskou?</strong> Šlo by to s tzv. <em>lookahead</em> <span class="code">(?=…)</span>, ale čitelnější je spojit několik jednoduchých podmínek přes <span class="code">AND</span>:
+<div class="sqlwrap"><pre class="sql">SELECT pwd
+FROM …
+WHERE CHAR_LENGTH(pwd) &gt;= 8
+  AND pwd REGEXP '(?-i)[A-Z]'     -- velké písmeno
+  AND pwd REGEXP '(?-i)[a-z]'     -- malé písmeno
+  AND pwd REGEXP '[0-9]';         -- číslice</pre></div>
+V reálné aplikaci se ovšem hesla do databáze nikdy neukládají čitelně – kontroluje je aplikace <em>před</em> zahashováním.</div>
+</section>
+
+<!-- 09 TESTER -->
+<section id="tester">
+<div class="eyebrow">09 • VYZKOUŠEJ SI</div><h2>Tester masek</h2>
+<p class="lead">Vyber hotovou masku nebo napiš vlastní. Každý řádek vpravo je jedna testovaná hodnota. Žlutě je zvýrazněná část, kterou vzor našel.</p>
+<div class="panel">
+<div class="ex-tabs" id="tPresets"></div>
+<p class="result-label">Vzor (tak, jak ho napíšeš mezi apostrofy v SQL)</p>
+<input class="t-input" id="tPat" spellcheck="false" autocomplete="off">
+<div class="t-err" id="tErr"></div>
+<div class="t-opts">
+<label><input type="checkbox" id="tCase"> rozlišovat velká a malá písmena (jako <span class="code">(?-i)</span> / <span class="code">utf8mb4_bin</span>)</label>
+</div>
+<div class="sqlwrap"><pre class="sql" id="tSql"></pre></div>
+<div class="grid2">
+<div><p class="result-label">Testované hodnoty (jedna na řádek)</p><textarea class="t-input" id="tVals" spellcheck="false"></textarea></div>
+<div><p class="result-label">Výsledek <span id="tCount"></span></p><div class="table-wrap"><table class="data" id="tOut"></table></div></div>
+</div>
+</div>
+<div class="callout green"><strong>Zkus:</strong> (1) u PSČ smaž <span class="code">^</span> a <span class="code">$</span> – co projde navíc? (2) u e-mailu nahraď <span class="code">[.]</span> obyčejnou tečkou <span class="code">.</span> a otestuj <span class="code">petr@dvorak</span>. (3) U kódu předmětu zapni rozlišování velikosti písmen.</div>
+<p class="muted">Tester běží v prohlížeči (JavaScript). Pro vzory z této kapitoly se chová stejně jako MySQL / MariaDB; zápis <span class="code">\\d</span> převádí na <span class="code">\d</span> stejně jako SQL řetězec.</p>
+</section>
+
+<!-- 10 FUNCTIONS -->
+<section id="functions">
+<div class="eyebrow">10 • FUNKCE</div><h2>Hledat, vyříznout, nahradit</h2>
+<p class="lead">Operátor <span class="code">REGEXP</span> odpoví jen ano/ne. Funkce <span class="code">REGEXP_…</span> umí s nalezeným textem dál pracovat. Jsou v <strong>MySQL 8.0+</strong> a <strong>MariaDB 10.0.5+</strong>.</p>
+<div class="table-wrap"><table class="compare">
+<tr><th>Funkce</th><th>Co vrací</th><th>Příklad</th><th>Výsledek</th></tr>
+<tr><td><span class="code">REGEXP_REPLACE(text, vzor, náhrada)</span></td><td>text s nahrazenými výskyty</td><td><span class="code">REGEXP_REPLACE('+420 603 123 456', '[^0-9]', '')</span></td><td><span class="code">420603123456</span></td></tr>
+<tr><td><span class="code">REGEXP_SUBSTR(text, vzor)</span></td><td>první nalezený úsek</td><td><span class="code">REGEXP_SUBSTR('jan.novak@seznam.cz', '[^@]+$')</span></td><td><span class="code">seznam.cz</span></td></tr>
+<tr><td><span class="code">REGEXP_INSTR(text, vzor)</span></td><td>pozici prvního výskytu (od 1), 0 = nenalezeno</td><td><span class="code">REGEXP_INSTR('abc123', '[0-9]')</span></td><td><span class="code">4</span></td></tr>
+<tr><td><span class="code">REGEXP_LIKE(text, vzor, příznaky)</span></td><td>1 / 0 jako REGEXP, navíc příznaky <span class="code">'c'</span>, <span class="code">'i'</span></td><td><span class="code">REGEXP_LIKE('ABC', 'abc', 'c')</span></td><td><span class="code">0</span> <span class="muted">(jen MySQL 8)</span></td></tr>
+</table></div>
+<div class="grid2" style="margin-top:1.5rem">
+<div>
+<h3>Sjednocení telefonních čísel</h3>
+<div class="sqlwrap"><pre class="sql">SELECT name,
+  REGEXP_REPLACE(
+    REGEXP_REPLACE(phone, '[^0-9+]', ''),  -- pryč mezery
+    '^(00|[+])420', ''                     -- pryč předvolba
+  ) AS phone_norm
+FROM applicants;</pre></div>
+<div class="table-wrap"><table class="data">
+<tr><th>name</th><th>phone</th><th>phone_norm</th></tr>
+<tr><td>Jan Novák</td><td>+420 603 123 456</td><td>603123456</td></tr>
+<tr><td>Petr Dvořák</td><td>603 12 34 56</td><td>603123456</td></tr>
+<tr><td>Lucie Černá</td><td>+420777123456</td><td>777123456</td></tr>
+<tr><td>Anna Králová</td><td>00420 777 123 456</td><td>777123456</td></tr>
+<tr><td>Jiří Procházka</td><td>+421 905 123 456</td><td>+421905123456</td></tr>
+</table></div>
+<p class="muted" style="margin-top:.6rem">(zkráceno) Teprve po sjednocení zjistíš, že Novák a Dvořák zadali stejné číslo.</p>
+</div>
+<div>
+<h3>Statistika e-mailových domén</h3>
+<div class="sqlwrap"><pre class="sql">SELECT REGEXP_SUBSTR(email, '[^@]+$') AS domain,
+       COUNT(*) AS pocet
+FROM applicants
+WHERE email IS NOT NULL
+GROUP BY domain
+ORDER BY pocet DESC;</pre></div>
+<div class="table-wrap"><table class="data">
+<tr><th>domain</th><th>pocet</th></tr>
+<tr><td>seznam.cz</td><td class="num">2</td></tr>
+<tr><td>dvorak</td><td class="num">1</td></tr>
+<tr><td>email.cz</td><td class="num">1</td></tr>
+<tr><td>gmail.com</td><td class="num">1</td></tr>
+<tr><td>post.cz</td><td class="num">1</td></tr>
+</table></div>
+<p class="muted" style="margin-top:.6rem"><span class="code">[^@]+$</span> = „znaky, které nejsou zavináč, až do konce“. <span class="code">SEZNAM.CZ</span> a <span class="code">seznam.cz</span> se díky <span class="code">_ci</span> sloučily. Pořadí skupin se stejným počtem není zaručené.</p>
+</div>
+</div>
+<div class="grid2" style="margin-top:1.5rem">
+<div class="sqlwrap"><pre class="sql">-- vícenásobné mezery nahradit jednou
+SELECT REGEXP_REPLACE('Jan  Novák   ml.', ' +', ' ');
+-- 'Jan Novák ml.'</pre></div>
+<div class="sqlwrap"><pre class="sql">-- vytáhnout první telefon z textu
+SELECT REGEXP_SUBSTR('tel: 603 123 456, 777 000 111',
+                     '[0-9]{3} [0-9]{3} [0-9]{3}');
+-- '603 123 456'</pre></div>
+</div>
+</section>
+
+<!-- 11 PRACTICE USE -->
+<section id="practice-use">
+<div class="eyebrow">11 • POUŽITÍ V PRAXI</div><h2>Kontrola, oprava a ochrana dat</h2>
+<div class="steps">
+<div class="step"><div class="step-num">1</div><div><h3>Najdi chybné záznamy</h3><p><span class="code">SELECT … WHERE sloupec NOT REGEXP 'maska' OR sloupec IS NULL</span> – seznam pro ruční opravu.</p></div></div>
+<div class="step"><div class="step-num">2</div><div><h3>Oprav, co jde opravit automaticky</h3><p><span class="code">UPDATE … SET phone = REGEXP_REPLACE(…)</span> – sjednocení formátu. Nejdřív vždy vyzkoušej jako SELECT!</p></div></div>
+<div class="step"><div class="step-num">3</div><div><h3>Zabraň dalším chybám</h3><p>Integritní omezení <span class="code">CHECK</span> s REGEXP – databáze špatný údaj vůbec nepřijme.</p></div></div>
+</div>
+<div class="grid2" style="margin-top:1.5rem">
+<div>
+<h3>Hromadná oprava (UPDATE)</h3>
+<div class="sqlwrap"><pre class="sql">-- PSČ do tvaru '407 47'
+UPDATE applicants
+SET zip = CONCAT(LEFT(zip, 3), ' ', RIGHT(zip, 2))
+WHERE zip REGEXP '^[0-9]{5}$';
+-- změní Svobodovou a Černou</pre></div>
+</div>
+<div>
+<h3>Integritní omezení (CHECK)</h3>
+<div class="sqlwrap"><pre class="sql">CREATE TABLE newsletter (
+  email VARCHAR(100) NOT NULL
+    CHECK (email REGEXP
+      '^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$')
+);
+
+INSERT INTO newsletter VALUES ('ok@skola.cz');   -- OK
+INSERT INTO newsletter VALUES ('spatny-email');
+-- ERROR 4025 (MariaDB) / 3819 (MySQL):
+-- Check constraint ... is violated</pre></div>
+<p class="muted">CHECK se vynucuje v <strong>MariaDB 10.2+</strong> a <strong>MySQL 8.0.16+</strong>. Starší MySQL ho přijalo, ale ignorovalo.</p>
+</div>
+</div>
+<div class="callout green"><strong>Kontrola patří na více míst:</strong> HTML formulář (<span class="code">&lt;input pattern="…"&gt;</span>) pomůže uživateli, PHP ověří data na serveru a <span class="code">CHECK</span> v databázi je poslední pojistka. Regulární výraz můžeš ve všech třech místech použít téměř stejný.</div>
+</section>
+
+<!-- 12 PITFALLS -->
+<section id="pitfalls">
+<div class="eyebrow">12 • NA CO POZOR</div><h2>Časté chyby</h2>
+<div class="grid2">
+<div class="card accent-red"><h3>Chybí ^ a $</h3><p><span class="code">zip REGEXP '[0-9]{5}'</span> projde i pro <span class="code">'x1234567'</span>. Kontrola formátu = vždy <span class="code">'^…$'</span>.</p></div>
+<div class="card accent-red"><h3>Tečka bez escapování</h3><p>V <span class="code">'@[a-z]+.[a-z]{2,}$'</span> tečka znamená „libovolný znak“, takže projde i <span class="code">petr@dvorak</span>. Piš <span class="code">[.]</span> nebo <span class="code">\\.</span>.</p></div>
+<div class="card accent-red"><h3>Jedno lomítko místo dvou</h3><p>V SQL řetězci je <span class="code">\</span> únikový znak. <span class="code">'\d'</span> se změní na <span class="code">'d'</span> a vzor hledá písmeno d. Správně <span class="code">'\\d'</span> – nebo <span class="code">[0-9]</span>.</p></div>
+<div class="card accent-red"><h3>NULL zmizí z výsledku</h3><p><span class="code">NULL NOT REGEXP …</span> je NULL, ne 1. Chybějící hodnoty přidej přes <span class="code">OR … IS NULL</span>.</p></div>
+<div class="card accent-yellow"><h3>[A-Z] a velká písmena</h3><p>V <span class="code">_ci</span> collation <span class="code">[A-Z]</span> najde i malá písmena. Použij <span class="code">(?-i)</span> nebo <span class="code">COLLATE utf8mb4_bin</span>.</p></div>
+<div class="card accent-yellow"><h3>Diakritika mimo a–z</h3><p><span class="code">[a-z]</span> nezahrnuje č, ř, ž… Pro jména použij <span class="code">[[:alpha:]]</span> nebo vypiš znaky.</p></div>
+<div class="card accent-yellow"><h3>Pomlčka uvnitř [ ]</h3><p>V <span class="code">[a-z0-9._%+-]</span> je pomlčka <strong>na konci</strong>, aby neznamenala rozsah. <span class="code">[+-.]</span> by byl rozsah znaků od + do . !</p></div>
+<div class="card accent-blue"><h3>Výkon</h3><p>REGEXP nevyužije index a prochází všechny řádky. U velkých tabulek kombinuj s jinou podmínkou (např. <span class="code">LIKE 'abc%'</span>, která index využít může).</p></div>
+</div>
+</section>
+
+<!-- 13 PRACTICE -->
+<section id="practice">
+<div class="eyebrow">13 • PROCVIČ SI</div><h2>Úlohy nad tabulkou applicants</h2>
+<p class="lead">Nejdřív zkus napsat dotaz sám, pak rozbal řešení. Řešení jsou ověřená na ukázkových datech.</p>
+<details><summary>1. Uchazeči, jejichž příjmení končí na „á“ nebo „ová“ (dvě slova, druhé končí…).</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT name
+FROM applicants
+WHERE name REGEXP '^[^ ]+ [^ ]+(ová|á)$';</pre></div>
+<p class="result-label">Výsledek: Eva Svobodová, Lucie Černá, Anna Králová</p>
+<p class="muted"><span class="code">[^ ]+</span> = „jeden a více znaků, které nejsou mezera“ – tedy jedno slovo. Stačilo by i <span class="code">'á$'</span>, protože „ová“ také končí na á.</p></div></details>
+<details><summary>2. Uchazeči, jejichž křestní jméno je Jan, Jiří nebo Petr.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT name
+FROM applicants
+WHERE name REGEXP '^(Jan|Jiří|Petr) ';</pre></div>
+<p class="result-label">Výsledek: Jan Novák, Petr Dvořák, Jiří Procházka</p>
+<p class="muted">Mezera za skupinou je důležitá – bez ní by prošel i „Janek“ nebo „Petra“.</p></div></details>
+<details><summary>3. Uchazeči, kteří mají PSČ v chybném tvaru nebo ho nemají vůbec.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT name, zip
+FROM applicants
+WHERE zip NOT REGEXP '^[0-9]{3} ?[0-9]{2}$'
+   OR zip IS NULL;</pre></div>
+<p class="result-label">Výsledek: Petr Dvořák (407 7), Anna Králová (NULL)</p></div></details>
+<details><summary>4. Uchazeči se zahraničním telefonním číslem (předvolba jiná než 420).</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT name, phone
+FROM applicants
+WHERE phone REGEXP '^(00|[+])[0-9]{3}'
+  AND phone NOT REGEXP '^(00|[+])420';</pre></div>
+<p class="result-label">Výsledek: Jiří Procházka (+421 905 123 456)</p></div></details>
+<details><summary>5. Uchazeči s platným rodným číslem (tvar s 4místnou koncovkou + dělitelnost 11).</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT name, birth_no
+FROM applicants
+WHERE birth_no REGEXP '^[0-9]{2}(0[1-9]|1[0-2]|2[1-9]|3[0-2]|5[1-9]|6[0-2]|7[1-9]|8[0-2])(0[1-9]|[12][0-9]|3[01])/?[0-9]{4}$'
+  AND CAST(REPLACE(birth_no, '/', '') AS UNSIGNED) % 11 = 0;</pre></div>
+<p class="result-label">Výsledek: Jan Novák, Lucie Černá, Anna Králová, Jiří Procházka</p>
+<p class="muted">Králová projde, i když 31. června neexistuje – to regulární výraz ani modulo 11 nepoznají.</p></div></details>
+<details><summary>6. Vypiš jméno a pohlaví (muž / žena) podle rodného čísla – jen u těch, která mají správný tvar „6 číslic, nepovinné lomítko, 3–4 číslice“.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT name,
+       IF(SUBSTRING(REPLACE(birth_no, '/', ''), 3, 1) IN ('5','6','7','8'),
+          'žena', 'muž') AS pohlavi
+FROM applicants
+WHERE birth_no REGEXP '^[0-9]{6}/?[0-9]{3,4}$';</pre></div>
+<p class="result-label">Výsledek: 6 řádků (všichni kromě Malého); ženy: Svobodová, Černá, Králová</p></div></details>
+<details><summary>7. Ke každému uchazeči vypiš jen tu část e-mailu před zavináčem (uživatelské jméno).</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT name, REGEXP_SUBSTR(email, '^[^@]+') AS login
+FROM applicants;</pre></div>
+<p class="result-label">Výsledek: jan.novak, eva.svobodova, petr, lucie..cerna, tomas malý, ANNA.KRALOVA, NULL</p></div></details>
+<details><summary>8. Proč dotaz <span class="code">WHERE email REGEXP '^[a-z]+@[a-z]+.[a-z]+$'</span> nenajde Jana Nováka a zároveň by prošel pro „petr@dvorakXcz“?</summary><div class="sol">
+<p>(1) Jméno schránky <span class="code">jan.novak</span> obsahuje tečku, ale <span class="code">[a-z]+</span> tečku nepřipouští. (2) Neescapovaná tečka znamená libovolný znak, takže „X“ mezi doménou a koncovkou vyhoví. Opravená verze:</p>
+<div class="sqlwrap"><pre class="sql">WHERE email REGEXP '^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$'</pre></div></div></details>
+</section>
+
+<!-- 14 SUMMARY -->
+<section id="summary">
+<div class="eyebrow">14 • SHRNUTÍ</div><h2>Co si odnést</h2>
+<div class="grid2">
+<div class="card"><h3>① REGEXP = RLIKE</h3><p>Vrací 1 / 0 / NULL. Hledá vzor <strong>kdekoli</strong> v textu – na rozdíl od LIKE.</p></div>
+<div class="card"><h3>② Kotvy ^ a $</h3><p>Při kontrole formátu vždy <span class="code">'^…$'</span>, jinak stačí shoda v části textu.</p></div>
+<div class="card"><h3>③ Třídy a kvantifikátory</h3><p><span class="code">[0-9]</span>, <span class="code">[^@]</span>, <span class="code">?</span>, <span class="code">+</span>, <span class="code">*</span>, <span class="code">{n,m}</span>, skupiny <span class="code">( | )</span>.</p></div>
+<div class="card"><h3>④ Doslovné znaky</h3><p>Tečku, plus apod. piš jako <span class="code">[.]</span>, <span class="code">[+]</span>, nebo <span class="code">\\.</span> se zdvojeným lomítkem.</p></div>
+<div class="card"><h3>⑤ Collation</h3><p><span class="code">_ci</span> = velikost písmen se nerozlišuje. <span class="code">(?-i)</span> to přepne. Diakritika není v <span class="code">a-z</span>.</p></div>
+<div class="card"><h3>⑥ Funkce a CHECK</h3><p><span class="code">REGEXP_REPLACE</span>, <span class="code">REGEXP_SUBSTR</span> čistí data; <span class="code">CHECK (… REGEXP …)</span> je chrání.</p></div>
+</div>
+<div class="panel" style="margin-top:1.5rem">
+<p class="question">Postup při psaní masky:</p>
+<div class="answer"><strong>1.</strong> Popiš formát slovy. <strong>2.</strong> Rozděl ho na kousky a každý přelož. <strong>3.</strong> Ukotvi <span class="code">^…$</span>. <strong>4.</strong> Otestuj na <em>správných</em> i <em>schválně špatných</em> hodnotách. <strong>5.</strong> Rozmysli, co regulární výraz neověří (kalendář, kontrolní součet).</div>
+</div>
+</section>
+
+<footer>VOŠ, SPŠ a SOŠ Varnsdorf • Výukový materiál — SQL – regulární výrazy (REGEXP / RLIKE) • Navazuje na prezentaci „SQL – operátory IN, ANY/SOME, ALL a EXISTS“.</footer>
+</main>
+<script>
+// navigace
+const links=[...document.querySelectorAll('nav a')], sections=[...document.querySelectorAll('main section[id]')];
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-25% 0px -65% 0px'});
+sections.forEach(s=>obs.observe(s));
+links.forEach(a=>a.addEventListener('click',()=>{if(innerWidth<=991)document.querySelector('aside').style.display='none'}));
+
+// zvýraznění SQL
+const KW=/\b(SELECT|FROM|WHERE|GROUP|BY|HAVING|ORDER|LIMIT|AS|AND|OR|IN|NOT|NULL|IS|DISTINCT|DESC|ASC|JOIN|ON|REGEXP|RLIKE|LIKE|COLLATE|CREATE|TABLE|INSERT|INTO|VALUES|PRIMARY|KEY|AUTO_INCREMENT|INT|VARCHAR|CHARACTER|SET|UPDATE|CHECK|UNSIGNED)\b/g;
+const FN=/\b(COUNT|SUM|AVG|MIN|MAX|CAST|REPLACE|CONCAT|LEFT|RIGHT|SUBSTRING|CHAR_LENGTH|IF|REGEXP_REPLACE|REGEXP_SUBSTR|REGEXP_INSTR|REGEXP_LIKE)(?=\s*\()/g;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function hl(raw){
+  return raw.split(/(--[^\n]*|'[^']*')/g).map(p=>{
+    if(p.startsWith('--'))return '<span class="c">'+esc(p)+'</span>';
+    if(p.startsWith("'"))return '<span class="s">'+esc(p)+'</span>';
+    return esc(p).replace(FN,'<span class="f">$1</span>').replace(KW,'<span class="k">$1</span>').replace(/\b(\d+)\b/g,'<span class="n">$1</span>');
+  }).join('');
+}
+function addCopy(pre,getText){
+  const b=document.createElement('button');b.className='copy';b.textContent='KOPÍROVAT';
+  b.onclick=()=>{navigator.clipboard.writeText(getText()).then(()=>{b.textContent='ZKOPÍROVÁNO';setTimeout(()=>b.textContent='KOPÍROVAT',1500)})};
+  pre.parentElement.appendChild(b);
+}
+document.querySelectorAll('pre.sql:not(#tSql)').forEach(pre=>{const raw=pre.textContent;pre.innerHTML=hl(raw);addCopy(pre,()=>raw);});
+
+// katalog masek (sdílený s testerem)
+const MASKS=[
+ {id:'email',label:'E-mail',pat:'^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$',ok:'jan.novak@seznam.cz',bad:'petr@dvorak',
+  vals:['jan.novak@seznam.cz','eva.svobodova@gmail.com','petr@dvorak','lucie..cerna@email.cz','tomas malý@post.cz','ANNA.KRALOVA@SEZNAM.CZ','info@skola-varnsdorf.cz','@seznam.cz']},
+ {id:'phone',label:'Telefon CZ',pat:'^([+]420 ?)?[2-9][0-9]{2} ?[0-9]{3} ?[0-9]{3}$',ok:'+420 603 123 456',bad:'603 12 34 56',
+  vals:['+420 603 123 456','777888999','603 12 34 56','+420777123456','412 372 041','00420 777 123 456','+421 905 123 456','123 456 789']},
+ {id:'mobile',label:'Mobil CZ',pat:'^((00|[+])420 ?)?[67][0-9]{2} ?[0-9]{3} ?[0-9]{3}$',ok:'00420 777 123 456',bad:'412 372 041',
+  vals:['+420 603 123 456','777888999','412 372 041','00420 777 123 456','+421 905 123 456']},
+ {id:'zip',label:'PSČ',pat:'^[0-9]{3} ?[0-9]{2}$',ok:'407 47',bad:'407 7',vals:['407 47','40747','407 7','40801','408 01','4070 1','407 471']},
+ {id:'rc',label:'Rodné číslo',pat:'^[0-9]{2}(0[1-9]|1[0-2]|2[1-9]|3[0-2]|5[1-9]|6[0-2]|7[1-9]|8[0-2])(0[1-9]|[12][0-9]|3[01])/?[0-9]{3,4}$',ok:'080512/1229',bad:'091301/1234',
+  vals:['080512/1229','085724/0018','091301/1234','0952080041','08042/1234','085631/1236','080229/0005','535101/123']},
+ {id:'ico',label:'IČO',pat:'^[0-9]{8}$',ok:'25596061',bad:'2559606',vals:['25596061','2559606','25 596 061','255960610']},
+ {id:'date',label:'Datum (ISO)',pat:'^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$',ok:'2026-12-01',bad:'2026-13-01',vals:['2026-12-01','2026-13-01','2026-1-5','2026-02-30','01.12.2026']},
+ {id:'datecz',label:'Datum (CZ)',pat:'^(0?[1-9]|[12][0-9]|3[01])[.] ?(0?[1-9]|1[0-2])[.] ?[0-9]{4}$',ok:'1. 12. 2026',bad:'32.1.2026',vals:['1. 12. 2026','01.12.2026','1.12.2026','32.1.2026','1/12/2026']},
+ {id:'time',label:'Čas HH:MM',pat:'^([01][0-9]|2[0-3]):[0-5][0-9]$',ok:'07:45',bad:'24:00',vals:['07:45','23:59','24:00','7:45','12:60']},
+ {id:'spz',label:'SPZ (nová)',pat:'^[0-9][a-z][0-9a-z] ?[0-9]{4}$',ok:'4U2 1234',bad:'U42 1234',vals:['4U2 1234','4U21234','1AB 0001','U42 1234','4U2 123']},
+ {id:'ipv4',label:'IPv4',pat:'^((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])$',ok:'192.168.1.254',bad:'192.168.1.256',vals:['192.168.1.254','10.0.0.1','192.168.1.256','192.168.1','255.255.255.255']},
+ {id:'url',label:'URL',pat:'^https?://[a-z0-9.-]+[.][a-z]{2,}(/.*)?$',ok:'https://www.skola.cz/rozvrh',bad:'www.skola.cz',vals:['https://www.skola.cz/rozvrh','http://skola.cz','www.skola.cz','ftp://skola.cz','https://localhost']},
+ {id:'hex',label:'Barva HEX',pat:'^#([0-9a-f]{3}|[0-9a-f]{6})$',ok:'#ffd400',bad:'#ffd40',vals:['#ffd400','#FFF','#ffd40','ffd400','#ggg']},
+ {id:'cls',label:'Třída',pat:'^[1-4][.][A-D]$',ok:'2.A',bad:'5.A',vals:['2.A','5.A','2A','2.AB','2.b','4.D']},
+ {id:'subj',label:'Kód předmětu',pat:'^[A-Z]{3}$',ok:'MAT',bad:'MA1',vals:['MAT','DAT','mat','MA1','MATE']},
+ {id:'czname',label:'České slovo',pat:'^[a-záčďéěíňóřšťúůýž]+$',ok:'žluťoučký',bad:'čaj2',vals:['žluťoučký','kůň','čaj2','Příliš','hello world']}
+];
+const DESC={email:'E-mail',phone:'Telefon ČR (+420 nepovinně)',mobile:'Mobil ČR (6xx, 7xx)',zip:'PSČ',rc:'Rodné číslo (tvar)',ico:'IČO (8 číslic)',date:'Datum RRRR-MM-DD',datecz:'Datum D. M. RRRR',time:'Čas HH:MM (24 h)',spz:'SPZ (od 2001)',ipv4:'IPv4 adresa',url:'Webová adresa',hex:'Barva v HTML/CSS',cls:'Třída 1.A–4.D',subj:'Kód předmětu',czname:'Slovo s českou diakritikou'};
+const mt=document.getElementById('maskTable');
+MASKS.forEach(m=>{
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td>${esc(DESC[m.id])}</td><td><span class="code" style="white-space:normal;word-break:break-all">${esc(m.pat)}</span></td><td class="ok" style="font-family:Consolas,monospace;white-space:nowrap">${esc(m.ok)}</td><td class="no" style="font-family:Consolas,monospace;white-space:nowrap">${esc(m.bad)}</td><td><button class="copy" style="position:static" data-m="${m.id}">VYZKOUŠET</button></td>`;
+  mt.appendChild(tr);
+});
+mt.querySelectorAll('button[data-m]').forEach(b=>b.addEventListener('click',()=>{loadMask(b.dataset.m);document.getElementById('tester').scrollIntoView({behavior:'smooth'});}));
+
+// tester
+const tPat=document.getElementById('tPat'),tVals=document.getElementById('tVals'),tCase=document.getElementById('tCase');
+const pres=document.getElementById('tPresets');
+const PRESET_IDS=['email','phone','zip','rc','date','time','subj','cls','czname'];
+pres.innerHTML=PRESET_IDS.map(id=>`<button data-m="${id}">${esc(MASKS.find(m=>m.id===id).label)}</button>`).join('');
+pres.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>loadMask(b.dataset.m)));
+let current='email';
+function loadMask(id){const m=MASKS.find(x=>x.id===id);current=id;tPat.value=m.pat;tVals.value=m.vals.join('\n');tCase.checked=false;pres.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===id));tRender();}
+function toJs(p){
+  // SQL řetězec: \\ -> \ ; POSIX třídy -> JS ekvivalenty; (?-i) / (?i) přepínače
+  let cs=null;
+  p=p.replace(/\\\\/g,'\\');
+  p=p.replace(/^\(\?-i\)/,()=>{cs=true;return ''}).replace(/^\(\?i\)/,()=>{cs=false;return ''});
+  const map={digit:'0-9',alpha:'\\p{L}',alnum:'\\p{L}0-9',space:'\\s',upper:'\\p{Lu}',lower:'\\p{Ll}',punct:'\\p{P}'};
+  p=p.replace(/\[:(\w+):\]/g,(m,n)=>map[n]||m);
+  return {p,cs};
+}
+function tRender(){
+  const raw=tPat.value;
+  document.getElementById('tSql').innerHTML=hl(`SELECT hodnota,\n       hodnota REGEXP '${raw}' AS vysledek\nFROM …;`);
+  const {p,cs}=toJs(raw);
+  const caseSens=cs!==null?cs:tCase.checked;
+  let re;
+  try{re=new RegExp(p,'u'+(caseSens?'':'i'));document.getElementById('tErr').textContent='';}
+  catch(e){document.getElementById('tErr').textContent='Chyba ve vzoru: '+e.message;document.getElementById('tOut').innerHTML='';document.getElementById('tCount').textContent='';return;}
+  const lines=tVals.value.split('\n').filter(l=>l.length);
+  let n=0;
+  const rows=lines.map(l=>{
+    const m=re.exec(l);
+    if(m)n++;
+    let shown=esc(l);
+    if(m){shown=esc(l.slice(0,m.index))+'<mark>'+esc(m[0]||'')+'</mark>'+esc(l.slice(m.index+m[0].length));}
+    return `<tr><td>${shown.replace(/ /g,'·')}</td><td class="${m?'ok':'no'}">${m?'1':'0'}</td></tr>`;
+  }).join('');
+  document.getElementById('tOut').innerHTML='<tr><th>hodnota <span class="muted" style="text-transform:none">(· = mezera)</span></th><th>REGEXP</th></tr>'+(rows||'<tr><td colspan="2" class="muted">zadej hodnoty</td></tr>');
+  document.getElementById('tCount').innerHTML=`<span class="count">${n} / ${lines.length}</span>`;
+}
+[tPat,tVals].forEach(el=>el.addEventListener('input',tRender));tCase.addEventListener('change',tRender);
+loadMask('email');
+addCopy(document.getElementById('tSql'),()=>document.getElementById('tSql').textContent);
+</script>
+
+</body>
+</html>

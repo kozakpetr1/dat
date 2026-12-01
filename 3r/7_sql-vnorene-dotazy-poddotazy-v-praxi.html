@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL – vnořené dotazy v praxi — VOŠ, SPŠ a SOŠ Varnsdorf</title>
+<meta name="description" content="Výuková one-page prezentace: vnořené dotazy (poddotazy) v MySQL / MariaDB – kde všude mohou být (SELECT, FROM, JOIN, WHERE, HAVING, ORDER BY), skalární, řádkové a tabulkové poddotazy, korelované poddotazy, odvozené tabulky, CTE (WITH), poddotazy v INSERT / UPDATE / DELETE a galerie praktických vzorů.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,400;0,600;0,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-top:#003b4b;--bg-bottom:#006783;--text:#fff;
+  --yellow:#ffd400;--yellow2:#ffea80;--blue:#41d7ff;--blue2:#00c0f3;
+  --green:#a6ce39;--green2:#c2dd78;--panel:rgba(0,27,34,.48);
+  --panel2:rgba(0,27,34,.68);--muted:rgba(255,255,255,.62);
+  --sidebar:280px;--danger:#ef4444;--pink:#ff8fb1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Raleway,sans-serif;color:var(--text);background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom)) fixed;line-height:1.6}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:
+ radial-gradient(circle at 78% 8%,rgba(65,215,255,.10),transparent 25%),
+ radial-gradient(circle at 18% 70%,rgba(166,206,57,.07),transparent 25%)}
+a{color:inherit}
+aside{position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:2rem 1.5rem;background:rgba(0,20,26,.76);backdrop-filter:blur(20px);z-index:10;overflow-y:auto}
+main{margin-left:var(--sidebar);max-width:1250px;padding:3.5rem 3rem 5rem}
+.logo{display:flex;align-items:center;gap:1rem;text-decoration:none;margin-bottom:2.2rem}
+.logo svg{width:50px;height:43px;flex:none}.logo b{font-size:.84rem;line-height:1.25;letter-spacing:.05em}.logo span{color:var(--blue)}
+.nav-title{font-size:.72rem;letter-spacing:.16em;color:var(--muted);font-weight:700;margin-bottom:1rem}
+nav ul{list-style:none;margin:0}nav li{margin-bottom:.1rem;padding:0}nav li:before{display:none}
+nav a{display:flex;gap:.75rem;align-items:center;text-decoration:none;color:rgba(255,255,255,.68);padding:.5rem .9rem;font-weight:600;font-size:.86rem;border-left:3px solid transparent;transition:.2s}
+nav a:hover,nav a.active{color:#fff;background:rgba(65,215,255,.09);border-left-color:var(--blue)}
+.side-note{margin-top:1.8rem;color:var(--muted);font-size:.72rem}
+section{scroll-margin-top:2rem;margin-bottom:5.5rem}
+.eyebrow{color:var(--blue);font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.16em}
+h1{font-size:clamp(2.7rem,6vw,5.2rem);line-height:1.02;letter-spacing:-.045em;margin:.6rem 0 1.4rem}
+h1 em{font-style:normal;color:var(--yellow)}
+h2{font-size:clamp(1.9rem,4vw,2.7rem);line-height:1.15;margin:.35rem 0 1.2rem;letter-spacing:-.025em}
+h3{font-size:1.35rem;line-height:1.25;margin-bottom:.65rem}
+p{margin-bottom:1rem}strong{font-weight:700}.muted{color:var(--muted)}
+.lead{font-size:1.18rem;font-weight:200;line-height:1.7}
+.hero{min-height:78vh;display:flex;align-items:center}
+.hero-inner{max-width:940px}
+.hero-kicker{display:inline-flex;align-items:center;gap:.55rem;color:var(--green);font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:.76rem}
+.hero-kicker:before{content:"";width:28px;height:3px;background:var(--green)}
+.hero-sub{max-width:780px;font-size:1.28rem;color:rgba(255,255,255,.84);font-weight:200}
+.chips{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.8rem}.chip{padding:.42rem .75rem;background:rgba(255,255,255,.07);font-size:.8rem;font-weight:600;font-family:Consolas,monospace}
+.panel{background:var(--panel);backdrop-filter:blur(12px);box-shadow:0 12px 35px rgba(0,0,0,.22);padding:2rem}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.grid2>*,.grid3>*,.grid4>*{min-width:0}
+.card{background:rgba(0,20,26,.34);padding:1.45rem;min-height:100%}
+.card.accent-blue{border-top:3px solid var(--blue)}.card.accent-yellow{border-top:3px solid var(--yellow)}.card.accent-green{border-top:3px solid var(--green)}.card.accent-red{border-top:3px solid var(--danger)}
+.card p:last-child{margin-bottom:0}
+.question{font-size:1.55rem;font-weight:600;line-height:1.3}.answer{margin-top:1.1rem;padding-left:1rem;border-left:3px solid var(--yellow)}
+.badge{display:inline-block;padding:.18rem .5rem;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem}
+.b-blue{background:rgba(65,215,255,.14);color:var(--blue)}.b-yellow{background:rgba(255,212,0,.14);color:var(--yellow)}.b-green{background:rgba(166,206,57,.14);color:var(--green)}.b-red{background:rgba(239,68,68,.16);color:#ff8a8a}
+.callout{margin-top:1.4rem;padding:1.1rem 1.25rem;border-left:4px solid var(--blue);background:rgba(65,215,255,.07)}.callout.yellow{border-left-color:var(--yellow);background:rgba(255,212,0,.07)}.callout.green{border-left-color:var(--green);background:rgba(166,206,57,.07)}.callout.red{border-left-color:var(--danger);background:rgba(239,68,68,.08)}
+ul{list-style:none;margin:.7rem 0}li{padding:.28rem 0 .28rem 1.35rem;position:relative}li:before{content:"";position:absolute;left:0;top:.78em;width:.72em;height:.72em;background:var(--yellow);clip-path:polygon(0 0,100% 50%,0 100%,20% 50%)}
+.code{font-family:Consolas,monospace;background:rgba(0,0,0,.3);padding:.12rem .35rem;color:var(--yellow2)}
+.sqlwrap{position:relative;margin:1rem 0}
+pre.sql{font-family:Consolas,monospace;font-size:.95rem;display:block;padding:1.3rem 1.5rem;line-height:1.75;white-space:pre;color:#fff;background:rgba(0,0,0,.38);overflow-x:auto}
+pre.sql .k{color:var(--yellow);font-weight:700}pre.sql .f{color:var(--blue)}pre.sql .s{color:var(--green2)}pre.sql .n{color:var(--pink)}pre.sql .c{color:var(--muted);font-style:italic}
+.copy{position:absolute;top:.5rem;right:.5rem;background:rgba(255,255,255,.08);border:0;color:var(--muted);font:600 .72rem Raleway,sans-serif;padding:.3rem .6rem;cursor:pointer;letter-spacing:.05em}
+.copy:hover{color:#fff;background:rgba(65,215,255,.18)}
+.table-wrap{overflow-x:auto}
+table.data{border-collapse:collapse;font-size:.88rem;width:100%}
+table.data th{text-align:left;color:var(--blue);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;background:rgba(0,20,26,.75);padding:.55rem .75rem;font-family:Consolas,monospace;white-space:nowrap}
+table.data td{padding:.45rem .75rem;background:rgba(0,20,26,.25);font-family:Consolas,monospace;white-space:nowrap}
+table.data tr:nth-child(even) td{background:rgba(255,255,255,.035)}
+table.data td.num{text-align:right}
+table.data td.sep,table.data th.sep{border-left:2px solid rgba(255,255,255,.25)}
+table.data tr.hl td{background:rgba(255,212,0,.18)!important}
+.null{color:var(--pink);font-style:italic}
+.tname{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:.2rem 0 .4rem;font-family:Consolas,monospace}
+.result-label{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:.4rem 0 .4rem}
+.compare{width:100%;border-collapse:collapse;font-size:.92rem}.compare th{text-align:left;color:var(--blue);font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;background:rgba(0,20,26,.75);padding:1rem}.compare td{padding:1rem;background:rgba(0,20,26,.25);vertical-align:top}.compare tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+.steps{display:grid;gap:1rem;margin-top:1.2rem}
+.step{display:grid;grid-template-columns:50px 1fr;gap:1rem;align-items:start}
+.step-num{width:42px;height:42px;display:grid;place-items:center;background:var(--blue2);color:#002d38;font-weight:700}
+.step h3{margin:.1rem 0 .2rem}.step p{color:rgba(255,255,255,.78);margin-bottom:0}
+.ex-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.ex-tabs button{background:rgba(255,255,255,.07);border:0;color:rgba(255,255,255,.8);font:700 .85rem Raleway,sans-serif;padding:.65rem 1rem;cursor:pointer;border-bottom:3px solid transparent}
+.ex-tabs button:hover{background:rgba(65,215,255,.12);color:#fff}
+.ex-tabs button.on{background:rgba(255,212,0,.14);color:var(--yellow);border-bottom-color:var(--yellow)}
+details{background:rgba(0,20,26,.34);margin-bottom:1rem;border-left:3px solid var(--green)}
+summary{cursor:pointer;padding:1.1rem 1.3rem;font-weight:600;font-size:1.05rem;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"▸";color:var(--green);margin-right:.6rem;display:inline-block;transition:transform .2s}
+details[open] summary:before{transform:rotate(90deg)}
+details .sol{padding:0 1.3rem 1.2rem}
+footer{padding:2rem 0;color:var(--muted);font-size:.75rem;border-top:1px solid rgba(255,255,255,.08)}
+.mobile{display:none}
+/* mapa pozic */
+.map{display:grid;gap:4px;font-family:Consolas,monospace;font-size:1rem}
+.map a{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:1rem;align-items:center;text-decoration:none;padding:.55rem .9rem;background:rgba(0,0,0,.32);border-left:4px solid var(--c);transition:.15s}
+.map a:hover{background:rgba(65,215,255,.12)}
+.map .kw{color:var(--yellow);font-weight:700}
+.map .sub{color:var(--c);background:rgba(255,255,255,.07);padding:.05rem .4rem}
+.map .tag{font:600 .8rem Raleway,sans-serif;color:var(--c);text-align:right}
+.map .plain{display:block;padding:.55rem .9rem;background:rgba(0,0,0,.18);color:var(--muted)}
+/* vyhodnocení korelovaného */
+.corr-row{cursor:pointer}
+.count{display:inline-block;background:var(--yellow);color:#002d38;font-weight:700;padding:.1rem .5rem;margin-right:.4rem}
+@media(max-width:1200px){.grid4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:991px){
+ aside{display:none}.mobile{display:flex;position:sticky;top:0;z-index:20;background:rgba(0,20,26,.92);backdrop-filter:blur(15px);padding:.8rem 1rem;justify-content:space-between;align-items:center}.mobile .logo{margin:0}.mobile button{background:none;border:0;color:#fff;font-size:1.5rem}main{margin:0;padding:2rem 1.2rem}.hero{min-height:75vh}.grid2,.grid3,.grid4{grid-template-columns:1fr}.panel{padding:1.35rem}.compare{min-width:640px}.map a{grid-template-columns:1fr}.map .tag{text-align:left}}
+</style>
+</head>
+<body>
+<div class="mobile"><a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd400"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffea80"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#41d7ff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c0f3"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#c2dd78"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a6ce39"/></svg><b>VOŠ | SPŠ | SOŠ<br><span>Varnsdorf</span></b></a><button onclick="document.querySelector('aside').style.display='block'" aria-label="Menu">☰</button></div>
+
+<aside>
+<a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd400"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffea80"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#41d7ff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c0f3"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#c2dd78"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a6ce39"/></svg><b>VOŠ | SPŠ | SOŠ<br><span>Varnsdorf</span></b></a>
+<div class="nav-title">SQL • VNOŘENÉ DOTAZY</div>
+<nav><ul>
+<li><a class="active" href="#start">⌂ <span>Dotaz v dotazu</span></a></li>
+<li><a href="#map">⌖ <span>Kde všude může být</span></a></li>
+<li><a href="#data">▤ <span>Ukázková data</span></a></li>
+<li><a href="#where">① <span>Ve WHERE</span></a></li>
+<li><a href="#select">② <span>V SELECT</span></a></li>
+<li><a href="#correlated">↻ <span>Korelovaný krok za krokem</span></a></li>
+<li><a href="#from">③ <span>Ve FROM</span></a></li>
+<li><a href="#join">④ <span>V JOIN</span></a></li>
+<li><a href="#having">⑤ <span>V HAVING a ORDER BY</span></a></li>
+<li><a href="#row">⑥ <span>Řádkový poddotaz</span></a></li>
+<li><a href="#cte">≔ <span>CTE: WITH</span></a></li>
+<li><a href="#dml">✎ <span>INSERT, UPDATE, DELETE</span></a></li>
+<li><a href="#gallery">▶ <span>Galerie vzorů</span></a></li>
+<li><a href="#pitfalls">⚠ <span>Na co pozor?</span></a></li>
+<li><a href="#practice">✎ <span>Procvič si</span></a></li>
+<li><a href="#summary">→ <span>Co si odnést</span></a></li>
+</ul></nav>
+<div class="side-note">MySQL 8 / MariaDB 10.2+<br>Navazuje na: IN, ANY, ALL, EXISTS • množinové operace</div>
+</aside>
+
+<main>
+<!-- HERO -->
+<section id="start" class="hero">
+<div class="hero-inner">
+<div class="hero-kicker">SQL • DQL • MySQL / MariaDB</div>
+<h1>Dotaz uvnitř dotazu. <em>Vnořené dotazy v praxi.</em></h1>
+<p class="hero-sub">V kapitole o IN, ANY, ALL a EXISTS jsme poddotaz psali jen do <span class="code">WHERE</span>. Ve skutečnosti může stát skoro <strong>kdekoli</strong>, kde SQL čeká hodnotu nebo tabulku. Dnes projdeme všechna ta místa a hlavně spoustu <strong>praktických úloh</strong>, které bez poddotazu jednoduše vyřešit nejdou.</p>
+<div class="chips"><span class="chip">skalární poddotaz</span><span class="chip">korelovaný</span><span class="chip">FROM (…) AS t</span><span class="chip">HAVING (…)</span><span class="chip">(a, b) IN (…)</span><span class="chip">WITH</span><span class="chip">WITH RECURSIVE</span><span class="chip">INSERT … SELECT</span></div>
+<div class="callout yellow"><strong>Princip zůstává stejný:</strong> poddotaz je celý <span class="code">SELECT</span> v závorkách. Databáze zjistí jeho výsledek a ten použije vnější dotaz. Liší se jen to, <strong>jaký tvar</strong> výsledku dané místo potřebuje – jednu hodnotu, sloupec, řádek, nebo celou tabulku.</div>
+</div>
+</section>
+
+<!-- 01 MAP -->
+<section id="map">
+<div class="eyebrow">01 • MAPA</div><h2>Kde všude může být poddotaz</h2>
+<p class="lead">Klikni na řádek a přeskočíš na příslušnou kapitolu. Barva říká, jaký tvar výsledku tam poddotaz musí mít.</p>
+<div class="map">
+<a href="#select" style="--c:var(--yellow)"><span><span class="kw">SELECT</span> name, <span class="sub">(SELECT …)</span> AS prumer</span><span class="tag">② skalární hodnota</span></a>
+<a href="#from" style="--c:var(--green)"><span><span class="kw">FROM</span> <span class="sub">(SELECT …)</span> AS t</span><span class="tag">③ tabulka (odvozená)</span></a>
+<a href="#join" style="--c:var(--green)"><span><span class="kw">JOIN</span> <span class="sub">(SELECT …)</span> AS u <span class="kw">ON</span> …</span><span class="tag">④ tabulka</span></a>
+<a href="#where" style="--c:var(--blue)"><span><span class="kw">WHERE</span> grade &gt; <span class="sub">(SELECT AVG…)</span> <span class="kw">AND</span> id <span class="kw">IN</span> <span class="sub">(SELECT …)</span></span><span class="tag">① hodnota / sloupec</span></a>
+<span class="plain"><span class="kw" style="color:var(--yellow)">GROUP BY</span> …</span>
+<a href="#having" style="--c:var(--yellow)"><span><span class="kw">HAVING</span> AVG(grade) &lt; <span class="sub">(SELECT …)</span></span><span class="tag">⑤ skalární hodnota</span></a>
+<a href="#having" style="--c:var(--yellow)"><span><span class="kw">ORDER BY</span> <span class="sub">(SELECT …)</span></span><span class="tag">⑤ skalární hodnota</span></a>
+</div>
+<div class="grid4" style="margin-top:1.5rem">
+<div class="card accent-yellow"><h3>Skalární</h3><p>1 řádek × 1 sloupec. Kdekoli, kde může být jedna hodnota.</p></div>
+<div class="card accent-blue"><h3>Sloupcový</h3><p>N × 1. S <span class="code">IN</span>, <span class="code">ANY</span>, <span class="code">ALL</span>.</p></div>
+<div class="card accent-red"><h3>Řádkový</h3><p>1 × M (nebo N × M s IN). Porovnání dvojic <span class="code">(a, b)</span>.</p></div>
+<div class="card accent-green"><h3>Tabulkový</h3><p>N × M. Ve <span class="code">FROM</span>, <span class="code">JOIN</span>, <span class="code">EXISTS</span>, CTE.</p></div>
+</div>
+<div class="callout">A navíc: poddotaz smí být i v <a href="#dml"><strong>INSERT, UPDATE, DELETE</strong></a> a v <span class="code">CREATE TABLE … AS SELECT</span>. Poddotaz může obsahovat další poddotaz – vnořovat lze do libovolné hloubky.</div>
+</section>
+
+<!-- 02 DATA -->
+<section id="data">
+<div class="eyebrow">02 • UKÁZKOVÁ DATA</div><h2>Škola s datem známek</h2>
+<p class="lead">Tabulky <span class="code">classes</span>, <span class="code">students</span> a <span class="code">subjects</span> jsou stejné jako minule. Tabulka <span class="code">grades</span> má navíc sloupec <span class="code">graded_on</span> (datum) a víc známek, abychom mohli počítat průměry a hledat „poslední známku“.</p>
+<div class="grid2">
+<div>
+<div class="tname">students</div><div class="table-wrap"><table class="data">
+<tr><th>id</th><th>name</th><th>class_id</th></tr>
+<tr><td>1</td><td>Novák</td><td class="num">1 (2.A)</td></tr><tr><td>2</td><td>Svobodová</td><td class="num">1 (2.A)</td></tr><tr><td>3</td><td>Dvořák</td><td class="num">2 (2.B)</td></tr><tr><td>4</td><td>Černá</td><td class="num">2 (2.B)</td></tr><tr><td>5</td><td>Malý</td><td class="num null">NULL</td></tr></table></div>
+<div class="grid2" style="margin-top:1rem">
+<div><div class="tname">classes</div><div class="table-wrap"><table class="data"><tr><th>id</th><th>name</th></tr><tr><td>1</td><td>2.A</td></tr><tr><td>2</td><td>2.B</td></tr><tr><td>3</td><td>3.C</td></tr></table></div></div>
+<div><div class="tname">subjects</div><div class="table-wrap"><table class="data"><tr><th>id</th><th>code</th></tr><tr><td>1</td><td>MAT</td></tr><tr><td>2</td><td>CJL</td></tr><tr><td>3</td><td>DAT</td></tr><tr><td>4</td><td>ANJ</td></tr></table></div></div>
+</div>
+</div>
+<div><div class="tname">grades</div><div class="table-wrap"><table class="data">
+<tr><th>id</th><th>student_id</th><th>subject_id</th><th>grade</th><th>graded_on</th></tr>
+<tr><td>1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td>2026-09-15</td></tr>
+<tr><td>2</td><td class="num">1</td><td class="num">3</td><td class="num">1</td><td>2026-09-22</td></tr>
+<tr><td>3</td><td class="num">2</td><td class="num">1</td><td class="num">3</td><td>2026-09-15</td></tr>
+<tr><td>4</td><td class="num">2</td><td class="num">2</td><td class="num">1</td><td>2026-10-01</td></tr>
+<tr><td>5</td><td class="num">3</td><td class="num">1</td><td class="num">4</td><td>2026-09-15</td></tr>
+<tr><td>6</td><td class="num">5</td><td class="num">3</td><td class="num">2</td><td>2026-09-22</td></tr>
+<tr><td>7</td><td class="num">1</td><td class="num">1</td><td class="num">2</td><td>2026-10-13</td></tr>
+<tr><td>8</td><td class="num">2</td><td class="num">1</td><td class="num">2</td><td>2026-10-13</td></tr>
+<tr><td>9</td><td class="num">3</td><td class="num">1</td><td class="num">3</td><td>2026-10-13</td></tr>
+<tr><td>10</td><td class="num">3</td><td class="num">2</td><td class="num">2</td><td>2026-10-20</td></tr>
+<tr><td>11</td><td class="num">5</td><td class="num">3</td><td class="num">1</td><td>2026-10-27</td></tr>
+<tr><td>12</td><td class="num">1</td><td class="num">2</td><td class="num">3</td><td>2026-11-03</td></tr>
+</table></div></div>
+</div>
+<p class="muted" style="margin-top:1rem">Užitečná čísla: celkový průměr všech známek je <strong>2,08</strong> (25 / 12). Průměry žáků: Malý 1,50 • Novák 1,75 • Svobodová 2,00 • Dvořák 3,00 • Černá nemá známku. Z <strong>ANJ</strong> nikdo známku nemá.</p>
+<details><summary>Skript pro vytvoření databáze – zkopíruj a vyzkoušej</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">CREATE TABLE classes (
+  id   INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(10) NOT NULL
+);
+CREATE TABLE students (
+  id       INT AUTO_INCREMENT PRIMARY KEY,
+  name     VARCHAR(50) NOT NULL,
+  class_id INT NULL,
+  FOREIGN KEY (class_id) REFERENCES classes(id)
+);
+CREATE TABLE subjects (
+  id   INT AUTO_INCREMENT PRIMARY KEY,
+  code CHAR(3)     NOT NULL,
+  name VARCHAR(50) NOT NULL
+);
+CREATE TABLE grades (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT NOT NULL,
+  subject_id INT NOT NULL,
+  grade      TINYINT NOT NULL,
+  graded_on  DATE NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id),
+  FOREIGN KEY (subject_id) REFERENCES subjects(id)
+);
+
+INSERT INTO classes (id, name) VALUES (1,'2.A'), (2,'2.B'), (3,'3.C');
+INSERT INTO students (id, name, class_id) VALUES
+  (1,'Novák',1), (2,'Svobodová',1), (3,'Dvořák',2), (4,'Černá',2), (5,'Malý',NULL);
+INSERT INTO subjects (id, code, name) VALUES
+  (1,'MAT','Matematika'), (2,'CJL','Český jazyk'), (3,'DAT','Databáze'), (4,'ANJ','Anglický jazyk');
+INSERT INTO grades (student_id, subject_id, grade, graded_on) VALUES
+  (1,1,1,'2026-09-15'), (1,3,1,'2026-09-22'), (2,1,3,'2026-09-15'), (2,2,1,'2026-10-01'),
+  (3,1,4,'2026-09-15'), (5,3,2,'2026-09-22'), (1,1,2,'2026-10-13'), (2,1,2,'2026-10-13'),
+  (3,1,3,'2026-10-13'), (3,2,2,'2026-10-20'), (5,3,1,'2026-10-27'), (1,2,3,'2026-11-03');</pre></div>
+</div></details>
+</section>
+
+<!-- 03 WHERE -->
+<section id="where">
+<div class="eyebrow">03 • POZICE ① • WHERE</div><h2>Porovnání s vypočtenou hodnotou</h2>
+<p class="lead">IN, ANY, ALL a EXISTS už známe. Nejčastější poddotaz ve WHERE je ale ještě jednodušší: <strong>skalární</strong> – vrátí jedno číslo (průměr, maximum, id) a s ním porovnáváme běžným <span class="code">=</span>, <span class="code">&lt;</span>, <span class="code">&gt;</span>.</p>
+<div class="grid2">
+<div>
+<h3>Známky horší než průměr školy</h3>
+<div class="sqlwrap"><pre class="sql">SELECT g.id, s.name, sub.code, g.grade
+FROM grades AS g
+JOIN students AS s   ON s.id = g.student_id
+JOIN subjects AS sub ON sub.id = g.subject_id
+WHERE g.grade &gt; (SELECT AVG(grade) FROM grades);
+--               └──────── 2.0833 ────────┘</pre></div>
+<div class="table-wrap"><table class="data"><tr><th>id</th><th>name</th><th>code</th><th>grade</th></tr>
+<tr><td>3</td><td>Svobodová</td><td>MAT</td><td class="num">3</td></tr><tr><td>5</td><td>Dvořák</td><td>MAT</td><td class="num">4</td></tr><tr><td>9</td><td>Dvořák</td><td>MAT</td><td class="num">3</td></tr><tr><td>12</td><td>Novák</td><td>CJL</td><td class="num">3</td></tr></table></div>
+</div>
+<div>
+<h3>Proč to nejde bez poddotazu</h3>
+<div class="sqlwrap"><pre class="sql">-- CHYBA: agregační funkce ve WHERE
+SELECT * FROM grades
+WHERE grade &gt; AVG(grade);
+-- ERROR 1111: Invalid use of group function</pre></div>
+<p>WHERE se vyhodnocuje <strong>pro každý řádek zvlášť</strong>, ale průměr potřebuje znát <strong>všechny řádky</strong>. Poddotaz průměr spočítá předem jako samostatný dotaz a do WHERE dosadí hotové číslo.</p>
+<h3 style="margin-top:1.2rem">Nejnovější známka</h3>
+<div class="sqlwrap"><pre class="sql">SELECT id, student_id, grade, graded_on
+FROM grades
+WHERE graded_on = (SELECT MAX(graded_on) FROM grades);
+-- 12 | 1 | 3 | 2026-11-03</pre></div>
+</div>
+</div>
+<div class="panel" style="margin-top:1.5rem">
+<h3>Vnořování do hloubky: id místo kódu</h3>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">-- žáci s nejlepší známkou z databází
+SELECT name
+FROM students
+WHERE id IN (
+    SELECT student_id
+    FROM grades
+    WHERE subject_id = (SELECT id FROM subjects WHERE code = 'DAT')
+      AND grade = (
+          SELECT MIN(grade)
+          FROM grades
+          WHERE subject_id = (SELECT id FROM subjects WHERE code = 'DAT')
+      )
+);
+-- Novák, Malý</pre></div>
+<div class="steps">
+<div class="step"><div class="step-num">1</div><div><h3>Nejhlubší úroveň</h3><p><span class="code">SELECT id … 'DAT'</span> → <span class="code">3</span></p></div></div>
+<div class="step"><div class="step-num">2</div><div><h3>Minimum z DAT</h3><p><span class="code">SELECT MIN(grade) … subject_id = 3</span> → <span class="code">1</span></p></div></div>
+<div class="step"><div class="step-num">3</div><div><h3>Kdo má z DAT jedničku</h3><p><span class="code">student_id</span> → <span class="code">1, 5</span></p></div></div>
+<div class="step"><div class="step-num">4</div><div><h3>Vnější dotaz</h3><p><span class="code">WHERE id IN (1, 5)</span> → Novák, Malý</p></div></div>
+</div>
+</div>
+<p class="muted">Čti a piš poddotazy <strong>zevnitř ven</strong>. Každou úroveň si nejdřív spusť samostatně. Když to začne být nepřehledné, pomůže CTE (kapitola 11).</p>
+</div>
+</section>
+
+<!-- 04 SELECT -->
+<section id="select">
+<div class="eyebrow">04 • POZICE ② • SELECT</div><h2>Poddotaz jako vypočtený sloupec</h2>
+<p class="lead">Poddotaz v seznamu sloupců musí být <strong>skalární</strong>. Nejčastěji je <strong>korelovaný</strong> – pro každý řádek vnějšího dotazu spočítá jednu hodnotu.</p>
+<div class="grid2">
+<div>
+<h3>Počet a průměr známek každého žáka</h3>
+<div class="sqlwrap"><pre class="sql">SELECT s.name,
+       (SELECT COUNT(*)
+        FROM grades AS g
+        WHERE g.student_id = s.id) AS pocet,
+       (SELECT ROUND(AVG(g.grade), 2)
+        FROM grades AS g
+        WHERE g.student_id = s.id) AS prumer
+FROM students AS s;</pre></div>
+</div>
+<div>
+<div class="table-wrap"><table class="data"><tr><th>name</th><th>pocet</th><th>prumer</th></tr>
+<tr><td>Novák</td><td class="num">4</td><td class="num">1.75</td></tr><tr><td>Svobodová</td><td class="num">3</td><td class="num">2.00</td></tr><tr><td>Dvořák</td><td class="num">3</td><td class="num">3.00</td></tr><tr class="hl"><td>Černá</td><td class="num">0</td><td class="num null">NULL</td></tr><tr><td>Malý</td><td class="num">2</td><td class="num">1.50</td></tr></table></div>
+<div class="callout green" style="margin-top:1rem"><strong>Černá je ve výsledku!</strong> S <span class="code">JOIN … GROUP BY</span> bychom museli použít LEFT JOIN, jinak by vypadla. Poddotaz v SELECT nikoho „neztratí“ – každý řádek z <span class="code">students</span> zůstane. <span class="code">COUNT</span> nad ničím vrátí 0, <span class="code">AVG</span> nad ničím NULL.</div>
+</div>
+</div>
+
+<h3 style="margin-top:2.2rem">Porovnání s průměrem skupiny</h3>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">-- každá známka z MAT vedle průměru předmětu
+SELECT s.name, g.grade,
+       (SELECT ROUND(AVG(g2.grade), 2)
+        FROM grades AS g2
+        WHERE g2.subject_id = g.subject_id) AS prumer,
+       g.grade - (SELECT ROUND(AVG(g2.grade), 2)
+                  FROM grades AS g2
+                  WHERE g2.subject_id = g.subject_id) AS rozdil
+FROM grades AS g
+JOIN students AS s ON s.id = g.student_id
+WHERE g.subject_id = 1;</pre></div>
+<div><div class="table-wrap"><table class="data"><tr><th>name</th><th>grade</th><th>prumer</th><th>rozdil</th></tr>
+<tr><td>Novák</td><td class="num">1</td><td class="num">2.50</td><td class="num" style="color:var(--green)">-1.50</td></tr>
+<tr><td>Svobodová</td><td class="num">3</td><td class="num">2.50</td><td class="num" style="color:#ff8a8a">0.50</td></tr>
+<tr><td>Dvořák</td><td class="num">4</td><td class="num">2.50</td><td class="num" style="color:#ff8a8a">1.50</td></tr>
+<tr><td>Novák</td><td class="num">2</td><td class="num">2.50</td><td class="num" style="color:var(--green)">-0.50</td></tr>
+<tr><td>Svobodová</td><td class="num">2</td><td class="num">2.50</td><td class="num" style="color:var(--green)">-0.50</td></tr>
+<tr><td>Dvořák</td><td class="num">3</td><td class="num">2.50</td><td class="num" style="color:#ff8a8a">0.50</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">Záporný rozdíl = lepší než průměr předmětu. Stejný poddotaz je tu dvakrát – CTE nebo odvozená tabulka to zjednoduší.</p></div>
+</div>
+
+<h3 style="margin-top:2.2rem">Podíl na celku (procenta)</h3>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">SELECT sub.code,
+       COUNT(*) AS pocet,
+       ROUND(COUNT(*) * 100 /
+             (SELECT COUNT(*) FROM grades), 1) AS procent
+FROM grades AS g
+JOIN subjects AS sub ON sub.id = g.subject_id
+GROUP BY sub.id, sub.code;</pre></div>
+<div><div class="table-wrap"><table class="data"><tr><th>code</th><th>pocet</th><th>procent</th></tr>
+<tr><td>MAT</td><td class="num">6</td><td class="num">50.0</td></tr><tr><td>CJL</td><td class="num">3</td><td class="num">25.0</td></tr><tr><td>DAT</td><td class="num">3</td><td class="num">25.0</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">Nekorelovaný poddotaz <span class="code">(SELECT COUNT(*) FROM grades)</span> = 12 – celkový počet, ze kterého počítáme procenta. Uvnitř GROUP BY by <span class="code">COUNT(*)</span> vrátil jen počet ve skupině.</p></div>
+</div>
+</section>
+
+<!-- 05 CORRELATED -->
+<section id="correlated">
+<div class="eyebrow">05 • KORELOVANÝ POD LUPOU</div><h2>Jak databáze „přemýšlí“ řádek po řádku</h2>
+<p class="lead">Korelovaný poddotaz odkazuje na sloupec <strong>vnějšího</strong> dotazu (<span class="code">s.id</span>, <span class="code">g.student_id</span>). Logicky se vyhodnotí <strong>znovu pro každý řádek</strong>. Klikni na žáka a uvidíš, jaký poddotaz se pro něj „spustí“.</p>
+<div class="panel">
+<div class="grid2">
+<div>
+<p class="result-label">Úloha: poslední známka každého žáka</p>
+<div class="sqlwrap"><pre class="sql">SELECT s.name, g.grade, g.graded_on
+FROM grades AS g
+JOIN students AS s ON s.id = g.student_id
+WHERE g.graded_on = (
+    SELECT MAX(g2.graded_on)
+    FROM grades AS g2
+    WHERE g2.student_id = g.student_id   -- korelace
+);</pre></div>
+<div class="ex-tabs" id="cTabs"></div>
+<div class="sqlwrap"><pre class="sql" id="cSql"></pre></div>
+<p id="cCap"></p>
+</div>
+<div>
+<p class="result-label">Známky vybraného žáka</p>
+<div class="table-wrap"><table class="data" id="cTable"></table></div>
+<p class="result-label" style="margin-top:1.2rem">Výsledek celého dotazu</p>
+<div class="table-wrap"><table class="data"><tr><th>name</th><th>grade</th><th>graded_on</th></tr>
+<tr><td>Dvořák</td><td class="num">2</td><td>2026-10-20</td></tr><tr><td>Malý</td><td class="num">1</td><td>2026-10-27</td></tr><tr><td>Novák</td><td class="num">3</td><td>2026-11-03</td></tr><tr><td>Svobodová</td><td class="num">2</td><td>2026-10-13</td></tr></table></div>
+</div>
+</div>
+</div>
+<div class="grid2" style="margin-top:1.5rem">
+<div class="card accent-blue"><span class="badge b-blue">Nekorelovaný</span><h3>Spustitelný samostatně</h3><p><span class="code">(SELECT AVG(grade) FROM grades)</span> – stačí ho spočítat <strong>jednou</strong>. Rychlý.</p></div>
+<div class="card accent-yellow"><span class="badge b-yellow">Korelovaný</span><h3>Samostatně nejde spustit</h3><p>Obsahuje <span class="code">g.student_id</span> z vnějšího dotazu – bez něj nedává smysl. Logicky se počítá pro každý řádek. U velkých tabulek pomůže <strong>index</strong> na sloupci z korelace (<span class="code">grades.student_id</span>), případně přepis na JOIN s odvozenou tabulkou.</p></div>
+</div>
+<div class="callout yellow"><strong>Shoda nejnovějšího data:</strong> kdyby měl žák dvě známky ve stejný poslední den, vrátí dotaz obě. Je to správně – obě jsou „poslední“. Chceš-li jen jednu, musíš doplnit další pravidlo (např. vyšší <span class="code">id</span>).</div>
+</section>
+
+<!-- 06 FROM -->
+<section id="from">
+<div class="eyebrow">06 • POZICE ③ • FROM</div><h2>Odvozená tabulka: výsledek jako nová tabulka</h2>
+<p class="lead">Poddotaz ve <span class="code">FROM</span> se chová jako dočasná tabulka. Říká se mu <strong>odvozená tabulka</strong> (derived table). <strong>Musí mít alias</strong> – jinak MySQL hlásí <span class="code">ERROR 1248: Every derived table must have its own alias</span>.</p>
+<div class="grid2">
+<div>
+<h3>Agregace nad agregací</h3>
+<div class="sqlwrap"><pre class="sql">-- průměr průměrů žáků + nejlepší a nejhorší průměr
+SELECT ROUND(AVG(prumer), 2) AS prumer_prumeru,
+       MIN(prumer)          AS nejlepsi,
+       MAX(prumer)          AS nejhorsi
+FROM (
+    SELECT student_id, AVG(grade) AS prumer
+    FROM grades
+    GROUP BY student_id
+) AS t;</pre></div>
+<div class="table-wrap"><table class="data"><tr><th>prumer_prumeru</th><th>nejlepsi</th><th>nejhorsi</th></tr><tr><td class="num">2.06</td><td class="num">1.5000</td><td class="num">3.0000</td></tr></table></div>
+</div>
+<div>
+<div class="card accent-yellow" style="min-height:auto"><h3>Proč ne <span class="code">AVG(AVG(grade))</span>?</h3><p>Agregační funkce nejdou vnořit do sebe. Nejdřív spočítáme průměr každého žáka (vnitřní dotaz = tabulka s 4 řádky), pak teprve agregujeme znovu.</p></div>
+<div class="callout"><strong>Průměr průměrů ≠ celkový průměr.</strong> Průměr všech 12 známek je 2,08, průměr 4 žákovských průměrů 2,06. Novák má 4 známky, Malý jen 2 – v celkovém průměru má Novák větší váhu. Rozmysli, který chceš!</div>
+</div>
+</div>
+<h3 style="margin-top:2.2rem">Filtrování podle vypočtené hodnoty</h3>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">-- žáci s průměrem do 2,00
+SELECT s.name, t.prumer
+FROM (
+    SELECT student_id, ROUND(AVG(grade), 2) AS prumer
+    FROM grades
+    GROUP BY student_id
+) AS t
+JOIN students AS s ON s.id = t.student_id
+WHERE t.prumer &lt;= 2
+ORDER BY t.prumer;</pre></div>
+<div><div class="table-wrap"><table class="data"><tr><th>name</th><th>prumer</th></tr><tr><td>Malý</td><td class="num">1.50</td></tr><tr><td>Novák</td><td class="num">1.75</td></tr><tr><td>Svobodová</td><td class="num">2.00</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">Ve vnějším dotazu se se sloupcem <span class="code">prumer</span> pracuje jako s obyčejným sloupcem – ve WHERE, JOIN i ORDER BY. Totéž jde i přes <span class="code">HAVING</span>, ale odvozená tabulka je obecnější: výsledek můžeš dál spojovat a filtrovat.</p></div>
+</div>
+</section>
+
+<!-- 07 JOIN -->
+<section id="join">
+<div class="eyebrow">07 • POZICE ④ • JOIN</div><h2>Spojení s odvozenou tabulkou</h2>
+<p class="lead">Odvozenou tabulku můžeš připojit JOINem k jiné tabulce. Typický vzor: <strong>spočítej souhrn po skupinách</strong> a připoj ho ke každému řádku.</p>
+<div class="grid2">
+<div>
+<div class="sqlwrap"><pre class="sql">-- známky lepší než průměr svého předmětu
+SELECT s.name, sub.code, g.grade, ps.prumer
+FROM grades AS g
+JOIN (
+    SELECT subject_id, ROUND(AVG(grade), 2) AS prumer
+    FROM grades
+    GROUP BY subject_id
+) AS ps ON ps.subject_id = g.subject_id
+JOIN students AS s   ON s.id = g.student_id
+JOIN subjects AS sub ON sub.id = g.subject_id
+WHERE g.grade &lt; ps.prumer
+ORDER BY sub.code, g.grade;</pre></div>
+</div>
+<div>
+<p class="result-label">Odvozená tabulka ps</p>
+<div class="table-wrap" style="max-width:280px"><table class="data"><tr><th>subject_id</th><th>prumer</th></tr><tr><td class="num">1</td><td class="num">2.50</td></tr><tr><td class="num">2</td><td class="num">2.00</td></tr><tr><td class="num">3</td><td class="num">1.33</td></tr></table></div>
+<p class="result-label" style="margin-top:1rem">Výsledek – 6 řádků</p>
+<div class="table-wrap"><table class="data"><tr><th>name</th><th>code</th><th>grade</th><th>prumer</th></tr>
+<tr><td>Svobodová</td><td>CJL</td><td class="num">1</td><td class="num">2.00</td></tr><tr><td>Novák</td><td>DAT</td><td class="num">1</td><td class="num">1.33</td></tr><tr><td>Malý</td><td>DAT</td><td class="num">1</td><td class="num">1.33</td></tr><tr><td>Novák</td><td>MAT</td><td class="num">1</td><td class="num">2.50</td></tr><tr><td>Novák</td><td>MAT</td><td class="num">2</td><td class="num">2.50</td></tr><tr><td>Svobodová</td><td>MAT</td><td class="num">2</td><td class="num">2.50</td></tr></table></div>
+</div>
+</div>
+<div class="callout green"><strong>Korelovaný poddotaz vs. JOIN s odvozenou tabulkou:</strong> výsledek je stejný jako s korelovaným poddotazem <span class="code">g.grade &lt; (SELECT AVG(…) WHERE g2.subject_id = g.subject_id)</span>. Odvozená tabulka ale spočítá průměr každého předmětu jen <strong>jednou</strong> a navíc ho můžeš vypsat ve výsledku.</div>
+</section>
+
+<!-- 08 HAVING -->
+<section id="having">
+<div class="eyebrow">08 • POZICE ⑤ • HAVING A ORDER BY</div><h2>Porovnání skupin s celkem</h2>
+<div class="grid2">
+<div>
+<h3>Žáci s lepším průměrem, než má škola</h3>
+<div class="sqlwrap"><pre class="sql">SELECT s.name, ROUND(AVG(g.grade), 2) AS prumer
+FROM grades AS g
+JOIN students AS s ON s.id = g.student_id
+GROUP BY s.id, s.name
+HAVING AVG(g.grade) &lt; (SELECT AVG(grade) FROM grades)
+ORDER BY prumer;</pre></div>
+<div class="table-wrap"><table class="data"><tr><th>name</th><th>prumer</th></tr><tr><td>Malý</td><td class="num">1.50</td></tr><tr><td>Novák</td><td class="num">1.75</td></tr><tr><td>Svobodová</td><td class="num">2.00</td></tr></table></div>
+</div>
+<div>
+<h3>Předmět s nejvíce známkami</h3>
+<div class="sqlwrap"><pre class="sql">SELECT sub.code, COUNT(*) AS pocet
+FROM grades AS g
+JOIN subjects AS sub ON sub.id = g.subject_id
+GROUP BY sub.id, sub.code
+HAVING COUNT(*) = (
+    SELECT MAX(pocet)
+    FROM (SELECT COUNT(*) AS pocet
+          FROM grades
+          GROUP BY subject_id) AS t
+);
+-- MAT | 6</pre></div>
+<p class="muted">Proč ne <span class="code">ORDER BY pocet DESC LIMIT 1</span>? Protože při <strong>shodě</strong> (dva předměty se stejným maximem) by LIMIT jeden z nich náhodně vynechal. Poddotaz s MAX vrátí všechny „vítěze“.</p>
+</div>
+</div>
+<div class="grid2" style="margin-top:1.5rem">
+<div>
+<h3>Třídy s lepším průměrem, než má škola</h3>
+<div class="sqlwrap"><pre class="sql">SELECT c.name, ROUND(AVG(g.grade), 2) AS prumer
+FROM classes AS c
+JOIN students AS s ON s.class_id = c.id
+JOIN grades   AS g ON g.student_id = s.id
+GROUP BY c.id, c.name
+HAVING AVG(g.grade) &lt; (SELECT AVG(grade) FROM grades);
+-- 2.A | 1.86      (2.B má 3.00)</pre></div>
+</div>
+<div>
+<h3>Poddotaz v ORDER BY</h3>
+<div class="sqlwrap"><pre class="sql">-- žáci seřazení podle průměru, bez známek na konec
+SELECT s.name
+FROM students AS s
+ORDER BY
+  (SELECT AVG(grade) FROM grades g WHERE g.student_id = s.id) IS NULL,
+  (SELECT AVG(grade) FROM grades g WHERE g.student_id = s.id);
+-- Malý, Novák, Svobodová, Dvořák, Černá</pre></div>
+<p class="muted">Funguje, ale je to spíš kuriozita. Čitelnější je dát poddotaz do SELECT s aliasem a řadit podle aliasu.</p>
+</div>
+</div>
+</section>
+
+<!-- 09 ROW -->
+<section id="row">
+<div class="eyebrow">09 • ŘÁDKOVÝ PODDOTAZ</div><h2>Porovnání dvojic: (a, b) IN (…)</h2>
+<p class="lead">Poddotaz může vracet <strong>více sloupců</strong>, pokud je na druhé straně porovnání stejně velká n-tice v závorkách. Elegantní řešení úlohy „nejnovější záznam v každé skupině“ – bez korelace.</p>
+<div class="grid2">
+<div>
+<div class="sqlwrap"><pre class="sql">SELECT student_id, grade, graded_on
+FROM grades
+WHERE (student_id, graded_on) IN (
+    SELECT student_id, MAX(graded_on)
+    FROM grades
+    GROUP BY student_id
+);</pre></div>
+</div>
+<div class="grid2">
+<div><p class="result-label">Poddotaz vrátí</p><div class="table-wrap"><table class="data"><tr><th>student_id</th><th>MAX</th></tr><tr><td class="num">1</td><td>2026-11-03</td></tr><tr><td class="num">2</td><td>2026-10-13</td></tr><tr><td class="num">3</td><td>2026-10-20</td></tr><tr><td class="num">5</td><td>2026-10-27</td></tr></table></div></div>
+<div><p class="result-label">Výsledek</p><div class="table-wrap"><table class="data"><tr><th>student_id</th><th>grade</th></tr><tr><td class="num">1</td><td class="num">3</td></tr><tr><td class="num">2</td><td class="num">2</td></tr><tr><td class="num">3</td><td class="num">2</td></tr><tr><td class="num">5</td><td class="num">1</td></tr></table></div></div>
+</div>
+</div>
+<div class="callout">Řádek projde, když se dvojice <strong>(student_id, graded_on)</strong> shoduje s některou dvojicí z poddotazu. Každá složka se porovnává se svou protějškovou – jako kdybys napsal <span class="code">student_id = … AND graded_on = …</span>. Funguje i se <span class="code">=</span>, když poddotaz vrací jen jeden řádek: <span class="code">WHERE (class_id, name) = (SELECT class_id, 'Novák' …)</span>.</div>
+</section>
+
+<!-- 10 CTE -->
+<section id="cte">
+<div class="eyebrow">10 • CTE • WITH</div><h2>Pojmenované poddotazy: WITH</h2>
+<p class="lead"><strong>CTE</strong> (Common Table Expression) je odvozená tabulka, kterou si <strong>pojmenuješ předem</strong> – před hlavním dotazem. Dotaz se pak čte shora dolů jako recept. Podporuje MySQL 8.0+ a MariaDB 10.2+.</p>
+<div class="grid2">
+<div>
+<span class="badge b-yellow">Odvozená tabulka</span>
+<div class="sqlwrap"><pre class="sql">SELECT s.name, t.prumer
+FROM (
+    SELECT student_id, AVG(grade) AS prumer
+    FROM grades
+    GROUP BY student_id
+) AS t
+JOIN students AS s ON s.id = t.student_id;</pre></div>
+</div>
+<div>
+<span class="badge b-green">Totéž jako CTE</span>
+<div class="sqlwrap"><pre class="sql">WITH prumery AS (
+    SELECT student_id, AVG(grade) AS prumer
+    FROM grades
+    GROUP BY student_id
+)
+SELECT s.name, p.prumer
+FROM prumery AS p
+JOIN students AS s ON s.id = p.student_id;</pre></div>
+</div>
+</div>
+<h3 style="margin-top:2.2rem">Výhoda 1: více CTE, které na sebe navazují</h3>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">WITH prumery AS (                -- krok 1: průměr žáka
+    SELECT student_id, AVG(grade) AS prumer
+    FROM grades
+    GROUP BY student_id
+),
+skola AS (                        -- krok 2: z kroku 1
+    SELECT AVG(prumer) AS prumer
+    FROM prumery
+)
+SELECT s.name,
+       ROUND(p.prumer, 2)           AS prumer,
+       ROUND(p.prumer - k.prumer, 2) AS odchylka
+FROM prumery AS p
+JOIN students AS s ON s.id = p.student_id
+CROSS JOIN skola AS k
+ORDER BY p.prumer;</pre></div>
+<div><div class="table-wrap"><table class="data"><tr><th>name</th><th>prumer</th><th>odchylka</th></tr>
+<tr><td>Malý</td><td class="num">1.50</td><td class="num">-0.56</td></tr><tr><td>Novák</td><td class="num">1.75</td><td class="num">-0.31</td></tr><tr><td>Svobodová</td><td class="num">2.00</td><td class="num">-0.06</td></tr><tr><td>Dvořák</td><td class="num">3.00</td><td class="num">0.94</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem"><span class="code">skola</span> má jediný řádek, proto ho <span class="code">CROSS JOIN</span> „přilepí“ ke každému žákovi.</p></div>
+</div>
+<h3 style="margin-top:2.2rem">Výhoda 2: jedno CTE použité vícekrát</h3>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">-- pořadí žáků podle průměru (bez okenních funkcí)
+WITH prumery AS (
+    SELECT student_id, AVG(grade) AS prumer
+    FROM grades
+    GROUP BY student_id
+)
+SELECT (SELECT COUNT(*) + 1
+        FROM prumery AS p2
+        WHERE p2.prumer &lt; p.prumer) AS poradi,
+       s.name, ROUND(p.prumer, 2) AS prumer
+FROM prumery AS p
+JOIN students AS s ON s.id = p.student_id
+ORDER BY poradi;</pre></div>
+<div><div class="table-wrap"><table class="data"><tr><th>poradi</th><th>name</th><th>prumer</th></tr>
+<tr><td class="num">1</td><td>Malý</td><td class="num">1.50</td></tr><tr><td class="num">2</td><td>Novák</td><td class="num">1.75</td></tr><tr><td class="num">3</td><td>Svobodová</td><td class="num">2.00</td></tr><tr><td class="num">4</td><td>Dvořák</td><td class="num">3.00</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">Pořadí = 1 + počet žáků s lepším průměrem. <span class="code">prumery</span> je tu použito dvakrát (vnější i korelovaný poddotaz) – s odvozenou tabulkou bys musel celý dotaz psát dvakrát.</p></div>
+</div>
+<h3 style="margin-top:2.2rem">Bonus: rekurzivní CTE</h3>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">-- četnost každé známky 1–5, i té, kterou nikdo nemá
+WITH RECURSIVE stupnice AS (
+    SELECT 1 AS znamka                -- začátek
+    UNION ALL
+    SELECT znamka + 1 FROM stupnice   -- další krok
+    WHERE znamka &lt; 5                  -- konec
+)
+SELECT st.znamka,
+       (SELECT COUNT(*) FROM grades g
+        WHERE g.grade = st.znamka) AS pocet
+FROM stupnice AS st;</pre></div>
+<div><div class="table-wrap"><table class="data"><tr><th>znamka</th><th>pocet</th></tr><tr><td class="num">1</td><td class="num">4</td></tr><tr><td class="num">2</td><td class="num">4</td></tr><tr><td class="num">3</td><td class="num">3</td></tr><tr><td class="num">4</td><td class="num">1</td></tr><tr class="hl"><td class="num">5</td><td class="num">0</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">Rekurzivní CTE odkazuje samo na sebe a vygeneruje čísla 1–5, která v žádné tabulce nejsou. <span class="code">GROUP BY grade</span> by pětku nevypsal. Využití: kalendář dní, číselné řady, stromové struktury (nadřízený – podřízený).</p></div>
+</div>
+</section>
+
+<!-- 11 DML -->
+<section id="dml">
+<div class="eyebrow">11 • POZICE ⑥ • INSERT, UPDATE, DELETE</div><h2>Poddotazy při změnách dat</h2>
+<div class="grid2">
+<div class="panel">
+<span class="badge b-green">INSERT … SELECT</span>
+<h3>Vlož výsledek dotazu</h3>
+<div class="sqlwrap"><pre class="sql">CREATE TABLE honors (
+  student_id INT,
+  prumer     DECIMAL(4,2)
+);
+
+INSERT INTO honors (student_id, prumer)
+SELECT student_id, AVG(grade)
+FROM grades
+GROUP BY student_id
+HAVING AVG(grade) &lt;= 1.75;
+-- vloží 2 řádky: (1, 1.75), (5, 1.50)</pre></div>
+<p class="muted">Bez <span class="code">VALUES</span> – místo nich je celý SELECT. Počet a pořadí sloupců musí sedět.</p>
+</div>
+<div class="panel">
+<span class="badge b-green">CREATE TABLE … AS SELECT</span>
+<h3>Nová tabulka z výsledku</h3>
+<div class="sqlwrap"><pre class="sql">CREATE TABLE student_report AS
+SELECT s.id AS student_id, s.name,
+       (SELECT ROUND(AVG(g.grade), 2)
+        FROM grades g
+        WHERE g.student_id = s.id) AS prumer
+FROM students AS s;</pre></div>
+<p class="muted">Vytvoří tabulku i se sloupci podle výsledku a naplní ji. Hodí se pro zálohu nebo „snímek“ dat k určitému dni. Klíče a indexy se ale nepřenesou.</p>
+</div>
+</div>
+<div class="grid2" style="margin-top:1.5rem">
+<div class="panel">
+<span class="badge b-yellow">UPDATE</span>
+<h3>Nová hodnota z poddotazu</h3>
+<div class="sqlwrap"><pre class="sql">-- přeřaď Malého do třídy 3.C (id neznáme)
+UPDATE students
+SET class_id = (SELECT id FROM classes WHERE name = '3.C')
+WHERE name = 'Malý';
+
+-- korelovaný UPDATE: přepočítej průměr z MAT
+UPDATE student_report AS r
+SET prumer = (SELECT ROUND(AVG(g.grade), 2)
+              FROM grades AS g
+              WHERE g.student_id = r.student_id
+                AND g.subject_id = 1);</pre></div>
+</div>
+<div class="panel">
+<span class="badge b-red">DELETE</span>
+<h3>Mazání podle jiné tabulky</h3>
+<div class="sqlwrap"><pre class="sql">-- smaž všechny známky z CJL
+DELETE FROM grades
+WHERE subject_id IN (
+    SELECT id FROM subjects WHERE code = 'CJL'
+);   -- smaže 3 řádky</pre></div>
+<p class="muted"><strong>Zlaté pravidlo:</strong> UPDATE a DELETE s poddotazem nejdřív vyzkoušej jako <span class="code">SELECT *</span> se stejným WHERE. A pracuj v transakci (<span class="code">START TRANSACTION … ROLLBACK</span>) – znáš z 1. kapitoly.</p>
+</div>
+</div>
+<div class="panel" style="margin-top:1.5rem">
+<h3>Chyba 1093: měníš tabulku, ze které čteš</h3>
+<div class="grid2">
+<div>
+<div class="sqlwrap"><pre class="sql">-- smaž známky horší než průměr
+DELETE FROM grades
+WHERE grade &gt; (SELECT AVG(grade) FROM grades);
+-- MySQL: ERROR 1093: You can't specify target
+--        table 'grades' for update in FROM clause</pre></div>
+<p><strong>MySQL</strong> nedovolí v UPDATE/DELETE číst poddotazem ze stejné tabulky, kterou mění. <strong>MariaDB</strong> to od verze 10.3 povoluje.</p>
+</div>
+<div>
+<span class="badge b-green">Řešení pro MySQL</span>
+<div class="sqlwrap"><pre class="sql">DELETE FROM grades
+WHERE grade &gt; (
+    SELECT prumer
+    FROM (SELECT AVG(grade) AS prumer
+          FROM grades) AS t    -- obal navíc
+);</pre></div>
+<p class="muted">Odvozená tabulka s agregací se nejdřív celá spočítá (materializuje) do dočasné tabulky – a z té už číst smíš.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 12 GALLERY -->
+<section id="gallery">
+<div class="eyebrow">12 • GALERIE VZORŮ</div><h2>Praktické úlohy, které řeší poddotaz</h2>
+<p class="lead">Tyto vzory se v praxi opakují pořád dokola – v e-shopu, v docházce, ve skladu. Vyber úlohu, prohlédni si řešení a výsledek.</p>
+<div class="panel">
+<div class="ex-tabs" id="gTabs"></div>
+<div class="grid2">
+<div><h3 id="gTitle"></h3><p id="gDesc"></p><div class="sqlwrap"><pre class="sql" id="gSql"></pre></div></div>
+<div><p class="result-label">Výsledek</p><div class="table-wrap"><table class="data" id="gRes"></table></div><div class="callout green" id="gTip"></div></div>
+</div>
+</div>
+</section>
+
+<!-- 13 PITFALLS -->
+<section id="pitfalls">
+<div class="eyebrow">13 • NA CO POZOR</div><h2>Časté chyby</h2>
+<div class="grid2">
+<div class="card accent-red"><h3>Skalární poddotaz vrací víc řádků</h3>
+<div class="sqlwrap"><pre class="sql">SELECT name,
+  (SELECT grade FROM grades g
+   WHERE g.student_id = s.id)
+FROM students s;</pre></div>
+<p><span class="code">ERROR 1242: Subquery returns more than 1 row</span>. Novák má 4 známky – kterou vypsat? Použij agregaci (<span class="code">MAX</span>, <span class="code">AVG</span>…) nebo <span class="code">ORDER BY … LIMIT 1</span>.</p></div>
+<div class="card accent-red"><h3>Odvozená tabulka bez aliasu</h3><p><span class="code">SELECT * FROM (SELECT …)</span> → MySQL <span class="code">ERROR 1248: Every derived table must have its own alias</span>. Vždy <span class="code">(…) AS t</span>.</p></div>
+<div class="card accent-red"><h3>Agregace ve WHERE</h3><p><span class="code">WHERE grade &gt; AVG(grade)</span> → <span class="code">ERROR 1111</span>. Průměr patří do poddotazu, nebo podmínka do HAVING.</p></div>
+<div class="card accent-red"><h3>Chyba 1093 v MySQL</h3><p>UPDATE/DELETE s poddotazem do stejné tabulky. Obal poddotaz do odvozené tabulky.</p></div>
+<div class="card accent-yellow"><h3>LIMIT v poddotazu pro IN</h3><p><span class="code">id IN (SELECT … LIMIT 2)</span> → <span class="code">ERROR 1235</span>. Obal: <span class="code">IN (SELECT student_id FROM (… LIMIT 2) AS t)</span>.</p></div>
+<div class="card accent-yellow"><h3>Skalární poddotaz nevrátí nic</h3><p>Pak má hodnotu <span class="code">NULL</span> (ne chybu). <span class="code">WHERE x = (prázdný poddotaz)</span> nepropustí nic, ve SELECT uvidíš NULL.</p></div>
+<div class="card accent-yellow"><h3>Zapomenutá korelace</h3><p><span class="code">(SELECT AVG(grade) FROM grades)</span> místo <span class="code">… WHERE g.student_id = s.id</span> – každý žák dostane stejný, celoškolní průměr.</p></div>
+<div class="card accent-blue"><h3>Stejné aliasy uvnitř i venku</h3><p>Uvnitř korelovaného poddotazu dej tabulce <strong>jiný alias</strong> (<span class="code">g2</span>). <span class="code">WHERE g.student_id = g.student_id</span> je vždy pravda.</p></div>
+</div>
+<div class="panel" style="margin-top:1.5rem">
+<h3>Poddotaz, JOIN, nebo CTE?</h3>
+<div class="table-wrap"><table class="compare">
+<tr><th>Situace</th><th>Doporučení</th></tr>
+<tr><td>Porovnání s jednou vypočtenou hodnotou (průměr, max)</td><td>skalární poddotaz ve WHERE / HAVING</td></tr>
+<tr><td>„Má / nemá k sobě záznam“</td><td><span class="code">EXISTS</span> / <span class="code">NOT EXISTS</span> (kapitola 4)</td></tr>
+<tr><td>K řádku přidat jeden souhrnný údaj, nikoho neztratit</td><td>korelovaný poddotaz v SELECT</td></tr>
+<tr><td>Potřebuju více sloupců z druhé tabulky</td><td>JOIN</td></tr>
+<tr><td>Agregace nad agregací, filtrování spočtených hodnot</td><td>odvozená tabulka nebo CTE</td></tr>
+<tr><td>Stejný mezivýsledek použít vícekrát, dlouhý dotaz</td><td>CTE (<span class="code">WITH</span>)</td></tr>
+</table></div>
+</div>
+</section>
+
+<!-- 14 PRACTICE -->
+<section id="practice">
+<div class="eyebrow">14 • PROCVIČ SI</div><h2>Úlohy nad databází školy</h2>
+<p class="lead">Nejdřív zkus napsat dotaz sám, pak rozbal řešení. Všechna řešení jsou ověřená na ukázkových datech.</p>
+<details><summary>1. Vypiš známky, které jsou stejné jako nejhorší známka z matematiky.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT id, student_id, subject_id, grade
+FROM grades
+WHERE grade = (SELECT MAX(grade) FROM grades WHERE subject_id = 1);</pre></div>
+<p class="result-label">Výsledek: 1 řádek – id 5 (Dvořák, MAT, 4)</p></div></details>
+<details><summary>2. Ke každé třídě vypiš počet žáků (i 3.C s nulou) – pomocí poddotazu v SELECT.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT c.name,
+       (SELECT COUNT(*) FROM students s WHERE s.class_id = c.id) AS pocet
+FROM classes AS c;</pre></div>
+<p class="result-label">Výsledek: 2.A 2, 2.B 2, 3.C 0</p></div></details>
+<details><summary>3. Ke každému žákovi vypiš jeho nejlepší známku a datum, kdy ji dostal poprvé.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT s.name, g.grade, MIN(g.graded_on) AS poprve
+FROM grades AS g
+JOIN students AS s ON s.id = g.student_id
+WHERE g.grade = (SELECT MIN(g2.grade)
+                 FROM grades AS g2
+                 WHERE g2.student_id = g.student_id)
+GROUP BY s.id, s.name, g.grade;</pre></div>
+<p class="result-label">Výsledek: Novák 1 (2026-09-15), Svobodová 1 (2026-10-01), Dvořák 2 (2026-10-20), Malý 1 (2026-10-27)</p></div></details>
+<details><summary>4. Vypiš žáky, kteří nemají známku z matematiky (dvěma způsoby).</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">-- a) NOT EXISTS
+SELECT name FROM students AS s
+WHERE NOT EXISTS (SELECT 1 FROM grades AS g
+                  WHERE g.student_id = s.id AND g.subject_id = 1);
+
+-- b) EXCEPT (kapitola 6)
+SELECT name FROM students
+EXCEPT
+SELECT s.name FROM students AS s JOIN grades AS g ON g.student_id = s.id
+WHERE g.subject_id = 1;</pre></div>
+<p class="result-label">Výsledek: Černá, Malý</p></div></details>
+<details><summary>5. Kolik známek má v průměru jeden žák? Započítej i žáky bez známek.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT AVG(pocet)
+FROM (
+    SELECT s.id, COUNT(g.id) AS pocet
+    FROM students AS s
+    LEFT JOIN grades AS g ON g.student_id = s.id
+    GROUP BY s.id
+) AS t;</pre></div>
+<p class="result-label">Výsledek: 2.4000 (12 známek / 5 žáků)</p></div></details>
+<details><summary>6. Ve kterém měsíci padlo nejvíc známek? (Pozor na shodu.)</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">WITH mesice AS (
+    SELECT MONTH(graded_on) AS mesic, COUNT(*) AS pocet
+    FROM grades
+    GROUP BY MONTH(graded_on)
+)
+SELECT mesic, pocet
+FROM mesice
+WHERE pocet = (SELECT MAX(pocet) FROM mesice);</pre></div>
+<p class="result-label">Výsledek: 10 (říjen), 6 známek</p>
+<p class="muted">Září 5, listopad 1. Díky CTE nemusíš psát seskupení dvakrát.</p></div></details>
+<details><summary>7. Najdi žáka s druhým nejlepším průměrem.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">WITH prumery AS (
+    SELECT student_id, AVG(grade) AS prumer
+    FROM grades
+    GROUP BY student_id
+)
+SELECT s.name, ROUND(p.prumer, 2) AS prumer
+FROM prumery AS p
+JOIN students AS s ON s.id = p.student_id
+WHERE 1 = (SELECT COUNT(*) FROM prumery AS p2 WHERE p2.prumer &lt; p.prumer);</pre></div>
+<p class="result-label">Výsledek: Novák 1.75</p>
+<p class="muted">„N-tý nejlepší“ = právě N − 1 lepších. Funguje i při shodách, na rozdíl od <span class="code">LIMIT 1 OFFSET 1</span>.</p></div></details>
+<details><summary>8. Vypiš známky, kterými se žák v daném předmětu zlepšil oproti předchozí známce.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT *
+FROM (
+    SELECT s.name, sub.code, g.grade,
+           (SELECT g2.grade
+            FROM grades AS g2
+            WHERE g2.student_id = g.student_id
+              AND g2.subject_id = g.subject_id
+              AND g2.graded_on  &lt; g.graded_on
+            ORDER BY g2.graded_on DESC
+            LIMIT 1) AS predchozi
+    FROM grades AS g
+    JOIN students AS s   ON s.id = g.student_id
+    JOIN subjects AS sub ON sub.id = g.subject_id
+) AS t
+WHERE t.grade &lt; t.predchozi;</pre></div>
+<p class="result-label">Výsledek: Svobodová MAT 3 → 2, Dvořák MAT 4 → 3, Malý DAT 2 → 1</p>
+<p class="muted">Ve skalárním poddotazu v SELECT je <span class="code">LIMIT</span> povolený (zakázaný je jen u IN / ANY / ALL). Alias <span class="code">predchozi</span> nejde použít ve WHERE stejného dotazu – proto obal do odvozené tabulky.</p></div></details>
+<details><summary>9. Zkopíruj do nové tabulky top_students žáky, jejichž průměr je lepší než průměr školy.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">CREATE TABLE top_students AS
+SELECT s.id, s.name, AVG(g.grade) AS prumer
+FROM students AS s
+JOIN grades AS g ON g.student_id = s.id
+GROUP BY s.id, s.name
+HAVING AVG(g.grade) &lt; (SELECT AVG(grade) FROM grades);</pre></div>
+<p class="result-label">Výsledek: tabulka se 3 řádky – Novák, Svobodová, Malý</p></div></details>
+<details><summary>10. Proč tento dotaz vrátí u všech žáků stejné číslo? Oprav ho. <span class="code">SELECT name, (SELECT AVG(grade) FROM grades) FROM students;</span></summary><div class="sol">
+<p>Poddotaz není korelovaný – počítá průměr všech známek (2.0833) a ten se zopakuje u každého žáka. Chybí vazba na vnější řádek:</p>
+<div class="sqlwrap"><pre class="sql">SELECT s.name,
+       (SELECT AVG(g.grade) FROM grades AS g WHERE g.student_id = s.id) AS prumer
+FROM students AS s;</pre></div></div></details>
+</section>
+
+<!-- 15 SUMMARY -->
+<section id="summary">
+<div class="eyebrow">15 • SHRNUTÍ</div><h2>Co si odnést</h2>
+<div class="grid2">
+<div class="card"><h3>① Tvar podle místa</h3><p>SELECT, HAVING, ORDER BY a porovnání <span class="code">=</span> chtějí <strong>jednu hodnotu</strong>. IN/ANY/ALL <strong>sloupec</strong>. FROM, JOIN a EXISTS <strong>tabulku</strong>.</p></div>
+<div class="card"><h3>② Korelovaný</h3><p>Odkazuje na vnější řádek, logicky se počítá pro každý řádek. Ideální na „poslední / nejlepší v každé skupině“.</p></div>
+<div class="card"><h3>③ Odvozená tabulka</h3><p><span class="code">FROM (…) AS t</span> – agregace nad agregací, filtrování spočtených hodnot. Alias je povinný.</p></div>
+<div class="card"><h3>④ CTE</h3><p><span class="code">WITH jmeno AS (…)</span> – čitelnost a opakované použití. <span class="code">WITH RECURSIVE</span> generuje řady.</p></div>
+<div class="card"><h3>⑤ DML</h3><p><span class="code">INSERT … SELECT</span>, <span class="code">UPDATE … SET x = (…)</span>, <span class="code">DELETE … WHERE id IN (…)</span>. V MySQL pozor na 1093.</p></div>
+<div class="card"><h3>⑥ Shody a NULL</h3><p>„Nejlepší“ přes <span class="code">= (SELECT MAX …)</span> vrátí všechny vítěze. Prázdný skalární poddotaz = NULL.</p></div>
+</div>
+<div class="panel" style="margin-top:1.5rem">
+<p class="question">Postup při psaní složitého dotazu:</p>
+<div class="answer"><strong>1.</strong> Rozlož úlohu na mezivýsledky („nejdřív průměr každého žáka, pak…“). <strong>2.</strong> Každý mezivýsledek napiš a <strong>spusť samostatně</strong>. <strong>3.</strong> Poskládej je – jako poddotazy, nebo přehledněji jako <strong>CTE</strong>. <strong>4.</strong> Ověř okrajové případy: žák bez známek, shoda, NULL.</div>
+</div>
+</section>
+
+<footer>VOŠ, SPŠ a SOŠ Varnsdorf • Výukový materiál — SQL – vnořené dotazy v praxi • Navazuje na prezentace „SQL – operátory IN, ANY/SOME, ALL a EXISTS“ a „SQL – množinové operace“.</footer>
+</main>
+<script>
+// navigace
+const links=[...document.querySelectorAll('nav a')], sections=[...document.querySelectorAll('main section[id]')];
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-25% 0px -65% 0px'});
+sections.forEach(s=>obs.observe(s));
+links.forEach(a=>a.addEventListener('click',()=>{if(innerWidth<=991)document.querySelector('aside').style.display='none'}));
+
+// zvýraznění SQL
+const KW=/\b(SELECT|FROM|WHERE|GROUP|BY|HAVING|ORDER|LIMIT|OFFSET|AS|AND|OR|IN|NOT|NULL|IS|DISTINCT|DESC|ASC|JOIN|INNER|LEFT|RIGHT|CROSS|ON|UNION|EXCEPT|ALL|ANY|EXISTS|WITH|RECURSIVE|CREATE|TABLE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|PRIMARY|FOREIGN|REFERENCES|KEY|AUTO_INCREMENT|INT|VARCHAR|CHAR|TINYINT|DATE|DECIMAL|START|TRANSACTION|ROLLBACK)\b/g;
+const FN=/\b(COUNT|SUM|AVG|MIN|MAX|ROUND|MONTH)(?=\s*\()/g;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function hl(raw){
+  return raw.split(/(--[^\n]*|'[^']*')/g).map(p=>{
+    if(p.startsWith('--'))return '<span class="c">'+esc(p)+'</span>';
+    if(p.startsWith("'"))return '<span class="s">'+esc(p)+'</span>';
+    return esc(p).replace(FN,'<span class="f">$1</span>').replace(KW,'<span class="k">$1</span>').replace(/\b(\d+)\b/g,'<span class="n">$1</span>');
+  }).join('');
+}
+function addCopy(pre,getText){
+  const b=document.createElement('button');b.className='copy';b.textContent='KOPÍROVAT';
+  b.onclick=()=>{navigator.clipboard.writeText(getText()).then(()=>{b.textContent='ZKOPÍROVÁNO';setTimeout(()=>b.textContent='KOPÍROVAT',1500)})};
+  pre.parentElement.appendChild(b);
+}
+document.querySelectorAll('pre.sql:not(#cSql):not(#gSql)').forEach(pre=>{const raw=pre.textContent;pre.innerHTML=hl(raw);addCopy(pre,()=>raw);});
+
+// korelovaný poddotaz krok za krokem
+const G=[[1,1,1,1,'2026-09-15'],[2,1,3,1,'2026-09-22'],[3,2,1,3,'2026-09-15'],[4,2,2,1,'2026-10-01'],[5,3,1,4,'2026-09-15'],[6,5,3,2,'2026-09-22'],[7,1,1,2,'2026-10-13'],[8,2,1,2,'2026-10-13'],[9,3,1,3,'2026-10-13'],[10,3,2,2,'2026-10-20'],[11,5,3,1,'2026-10-27'],[12,1,2,3,'2026-11-03']];
+const ST={1:'Novák',2:'Svobodová',3:'Dvořák',4:'Černá',5:'Malý'}, SUB={1:'MAT',2:'CJL',3:'DAT'};
+const cTabs=document.getElementById('cTabs');
+cTabs.innerHTML=Object.entries(ST).map(([id,n])=>`<button data-id="${id}">${n}</button>`).join('');
+cTabs.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>cRender(+b.dataset.id)));
+function cRender(id){
+  cTabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.id===id));
+  const rows=G.filter(r=>r[1]===id);
+  const max=rows.length?rows.map(r=>r[4]).sort().pop():null;
+  document.getElementById('cSql').innerHTML=hl(`-- pro řádky žáka ${ST[id]} (g.student_id = ${id}):\nSELECT MAX(g2.graded_on)\nFROM grades AS g2\nWHERE g2.student_id = ${id}\n-- → ${max?"'"+max+"'":'NULL'}`);
+  document.getElementById('cTable').innerHTML='<tr><th>id</th><th>předmět</th><th>grade</th><th>graded_on</th><th>projde?</th></tr>'+
+    (rows.length?rows.map(r=>`<tr class="${r[4]===max?'hl':''}"><td>${r[0]}</td><td>${SUB[r[2]]}</td><td class="num">${r[3]}</td><td>${r[4]}</td><td>${r[4]===max?'<span style="color:var(--green);font-weight:700">✓ = MAX</span>':'<span class="muted">✗</span>'}</td></tr>`).join('')
+     :'<tr><td colspan="5" class="muted" style="font-family:Raleway,sans-serif">žák nemá žádnou známku – v tabulce grades nemá řádek, takže se pro něj poddotaz vůbec nespustí</td></tr>');
+  document.getElementById('cCap').innerHTML=rows.length?`Poddotaz pro ${ST[id]} vrátí <strong>${max}</strong>. Z ${rows.length} známek tohoto žáka projde jen ta s tímto datem.`:`${ST[id]} ve výsledku není – vnější dotaz prochází tabulku <span class="code">grades</span>.`;
+}
+cRender(1);
+
+// galerie vzorů
+const GAL=[
+ {tab:'Poslední v každé skupině',title:'Poslední známka každého žáka',desc:'„Nejnovější objednávka zákazníka“, „poslední přihlášení uživatele“, „aktuální cena produktu“. Korelovaný poddotaz s MAX.',
+  sql:`SELECT s.name, g.grade, g.graded_on
+FROM grades AS g
+JOIN students AS s ON s.id = g.student_id
+WHERE g.graded_on = (
+    SELECT MAX(g2.graded_on)
+    FROM grades AS g2
+    WHERE g2.student_id = g.student_id
+)
+ORDER BY s.name;`,
+  cols:['name','grade','graded_on'],rows:[['Dvořák',2,'2026-10-20'],['Malý',1,'2026-10-27'],['Novák',3,'2026-11-03'],['Svobodová',2,'2026-10-13']],
+  tip:'Alternativa bez korelace: <span class="code">WHERE (student_id, graded_on) IN (SELECT student_id, MAX(graded_on) … GROUP BY student_id)</span>.'},
+ {tab:'Nejlepší ve skupině',title:'Nejlepší žák každé třídy (podle průměru)',desc:'„Nejprodávanější produkt v kategorii“, „nejrychlejší závodník v kategorii“. Odvozená tabulka s průměry + korelované minimum v rámci třídy.',
+  sql:`WITH prumery AS (
+    SELECT student_id, AVG(grade) AS prumer
+    FROM grades
+    GROUP BY student_id
+)
+SELECT c.name AS trida, s.name, ROUND(p.prumer, 2) AS prumer
+FROM prumery AS p
+JOIN students AS s ON s.id = p.student_id
+JOIN classes  AS c ON c.id = s.class_id
+WHERE p.prumer = (
+    SELECT MIN(p2.prumer)
+    FROM prumery AS p2
+    JOIN students AS s2 ON s2.id = p2.student_id
+    WHERE s2.class_id = s.class_id
+)
+ORDER BY trida;`,
+  cols:['trida','name','prumer'],rows:[['2.A','Novák','1.75'],['2.B','Dvořák','3.00']],
+  tip:'V 2.B je Dvořák „nejlepší“, protože Černá nemá žádnou známku. Malý nemá třídu, proto chybí.'},
+ {tab:'Nad průměrem',title:'Známky lepší než průměr svého předmětu',desc:'„Zaměstnanci s platem nad průměrem oddělení“, „produkty dražší než průměr kategorie“.',
+  sql:`SELECT s.name, sub.code, g.grade
+FROM grades AS g
+JOIN students AS s   ON s.id = g.student_id
+JOIN subjects AS sub ON sub.id = g.subject_id
+WHERE g.grade &lt; (
+    SELECT AVG(g2.grade)
+    FROM grades AS g2
+    WHERE g2.subject_id = g.subject_id
+)
+ORDER BY sub.code, g.grade;`,
+  cols:['name','code','grade'],rows:[['Svobodová','CJL',1],['Novák','DAT',1],['Malý','DAT',1],['Novák','MAT',1],['Novák','MAT',2],['Svobodová','MAT',2]],
+  tip:'Stejný výsledek dá JOIN s odvozenou tabulkou průměrů (kapitola 07), která navíc umí průměr vypsat.'},
+ {tab:'N-tý nejlepší',title:'Druhý nejlepší průměr',desc:'„Druhý nejvyšší plat“, „třetí nejrychlejší čas“. N-tý = právě N − 1 lepších.',
+  sql:`WITH prumery AS (
+    SELECT student_id, AVG(grade) AS prumer
+    FROM grades
+    GROUP BY student_id
+)
+SELECT s.name, ROUND(p.prumer, 2) AS prumer
+FROM prumery AS p
+JOIN students AS s ON s.id = p.student_id
+WHERE 1 = (SELECT COUNT(*)
+           FROM prumery AS p2
+           WHERE p2.prumer &lt; p.prumer);`,
+  cols:['name','prumer'],rows:[['Novák','1.75']],
+  tip:'Pro třetího nejlepšího změň 1 na 2. Na rozdíl od <span class="code">ORDER BY … LIMIT 1 OFFSET 1</span> vrátí při shodě všechny žáky se stejným průměrem.'},
+ {tab:'Pořadí',title:'Pořadí žáků podle průměru',desc:'„Žebříček“, „umístění v soutěži“ – bez okenních funkcí. Pořadí = 1 + počet lepších.',
+  sql:`WITH prumery AS (
+    SELECT student_id, AVG(grade) AS prumer
+    FROM grades
+    GROUP BY student_id
+)
+SELECT (SELECT COUNT(*) + 1
+        FROM prumery AS p2
+        WHERE p2.prumer &lt; p.prumer) AS poradi,
+       s.name, ROUND(p.prumer, 2) AS prumer
+FROM prumery AS p
+JOIN students AS s ON s.id = p.student_id
+ORDER BY poradi;`,
+  cols:['poradi','name','prumer'],rows:[[1,'Malý','1.50'],[2,'Novák','1.75'],[3,'Svobodová','2.00'],[4,'Dvořák','3.00']],
+  tip:'Při shodě dostanou oba stejné pořadí a další číslo se přeskočí (1, 2, 2, 4) – stejně jako na sportovních výsledcích.'},
+ {tab:'Průběžný součet',title:'Kolik známek bylo uděleno k danému dni',desc:'„Stav účtu po každé platbě“, „kumulované tržby“. Korelovaný COUNT / SUM s podmínkou &lt;=.',
+  sql:`SELECT d.graded_on,
+       (SELECT COUNT(*) FROM grades g
+        WHERE g.graded_on = d.graded_on) AS ten_den,
+       (SELECT COUNT(*) FROM grades g
+        WHERE g.graded_on &lt;= d.graded_on) AS celkem
+FROM (SELECT DISTINCT graded_on FROM grades) AS d
+ORDER BY d.graded_on;`,
+  cols:['graded_on','ten_den','celkem'],rows:[['2026-09-15',3,3],['2026-09-22',2,5],['2026-10-01',1,6],['2026-10-13',3,9],['2026-10-20',1,10],['2026-10-27',1,11],['2026-11-03',1,12]],
+  tip:'Odvozená tabulka <span class="code">d</span> poskytne seznam dnů, korelované poddotazy pro každý den počítají.'},
+ {tab:'Předchozí záznam',title:'Předchozí známka ze stejného předmětu',desc:'„Změna ceny oproti minulé“, „rozdíl teploty proti včerejšku“. Skalární poddotaz s ORDER BY … LIMIT 1.',
+  sql:`SELECT s.name, sub.code, g.graded_on, g.grade,
+       (SELECT g2.grade
+        FROM grades AS g2
+        WHERE g2.student_id = g.student_id
+          AND g2.subject_id = g.subject_id
+          AND g2.graded_on  &lt; g.graded_on
+        ORDER BY g2.graded_on DESC
+        LIMIT 1) AS predchozi
+FROM grades AS g
+JOIN students AS s   ON s.id = g.student_id
+JOIN subjects AS sub ON sub.id = g.subject_id
+WHERE sub.code = 'MAT'
+ORDER BY s.name, g.graded_on;`,
+  cols:['name','code','graded_on','grade','predchozi'],rows:[['Dvořák','MAT','2026-09-15',4,null],['Dvořák','MAT','2026-10-13',3,4],['Novák','MAT','2026-09-15',1,null],['Novák','MAT','2026-10-13',2,1],['Svobodová','MAT','2026-09-15',3,null],['Svobodová','MAT','2026-10-13',2,3]],
+  tip:'První známka nemá předchůdce → NULL. Celý dotaz obalený do <span class="code">FROM (…) AS t WHERE t.grade &lt; t.predchozi</span> najde zlepšení (úloha 8).'},
+ {tab:'Podíl na celku',title:'Podíl předmětů na všech známkách',desc:'„Podíl kategorie na tržbách“, „procento hlasů“. Nekorelovaný poddotaz dodá celkový součet.',
+  sql:`SELECT sub.code, COUNT(*) AS pocet,
+       ROUND(COUNT(*) * 100 / (SELECT COUNT(*) FROM grades), 1)
+         AS procent
+FROM grades AS g
+JOIN subjects AS sub ON sub.id = g.subject_id
+GROUP BY sub.id, sub.code;`,
+  cols:['code','pocet','procent'],rows:[['MAT',6,'50.0'],['CJL',3,'25.0'],['DAT',3,'25.0']],
+  tip:'ANJ chybí – nemá žádnou známku. S <span class="code">FROM subjects LEFT JOIN grades</span> a <span class="code">COUNT(g.id)</span> by se objevil s 0 %.'},
+ {tab:'Doplnění chybějících',title:'Četnost všech známek 1–5',desc:'„Tržby za každý den v měsíci, i za dny bez prodeje“. Rekurzivní CTE vygeneruje řadu, poddotaz dopočítá.',
+  sql:`WITH RECURSIVE stupnice AS (
+    SELECT 1 AS znamka
+    UNION ALL
+    SELECT znamka + 1 FROM stupnice WHERE znamka &lt; 5
+)
+SELECT st.znamka,
+       (SELECT COUNT(*) FROM grades g
+        WHERE g.grade = st.znamka) AS pocet
+FROM stupnice AS st;`,
+  cols:['znamka','pocet'],rows:[[1,4],[2,4],[3,3],[4,1],[5,0]],
+  tip:'Pětka v datech není, a přesto je ve výsledku s nulou – to by <span class="code">GROUP BY grade</span> nedokázal.'},
+ {tab:'Shoda na maximu',title:'Předmět s nejvíce známkami (i při shodě)',desc:'„Nejaktivnější uživatel“, „nejoblíbenější produkt“ – správně i v případě, že je vítězů víc.',
+  sql:`WITH pocty AS (
+    SELECT subject_id, COUNT(*) AS pocet
+    FROM grades
+    GROUP BY subject_id
+)
+SELECT sub.code, p.pocet
+FROM pocty AS p
+JOIN subjects AS sub ON sub.id = p.subject_id
+WHERE p.pocet = (SELECT MAX(pocet) FROM pocty);`,
+  cols:['code','pocet'],rows:[['MAT',6]],
+  tip:'Zkus si v duchu: kdyby měla CJL taky 6 známek, vrátí dotaz oba předměty. <span class="code">ORDER BY pocet DESC LIMIT 1</span> by vrátil jen jeden.'}
+];
+const gTabs=document.getElementById('gTabs');
+gTabs.innerHTML=GAL.map((g,i)=>`<button data-i="${i}">${esc(g.tab)}</button>`).join('');
+gTabs.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>gRender(+b.dataset.i)));
+let gRaw='';
+function gRender(i){
+  gTabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+  const g=GAL[i];
+  document.getElementById('gTitle').textContent=g.title;
+  document.getElementById('gDesc').innerHTML=g.desc;
+  const tmp=document.createElement('textarea');tmp.innerHTML=g.sql;gRaw=tmp.value;
+  document.getElementById('gSql').innerHTML=hl(gRaw);
+  document.getElementById('gRes').innerHTML='<tr>'+g.cols.map(c=>`<th>${c}</th>`).join('')+'</tr>'+g.rows.map(r=>'<tr>'+r.map(v=>v===null?'<td class="null">NULL</td>':`<td${typeof v==='number'?' class="num"':''}>${esc(String(v))}</td>`).join('')+'</tr>').join('');
+  document.getElementById('gTip').innerHTML=g.tip;
+}
+gRender(0);
+addCopy(document.getElementById('gSql'),()=>gRaw);
+</script>
+
+</body>
+</html>

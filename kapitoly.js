@@ -66,6 +66,24 @@ window.ROCNIKY = [
         "soubor": "3r/4_sql-poddotazy-in-any-all-exists.html",
         "nazev": "SQL – operátory IN, ANY/SOME, ALL a EXISTS",
         "popis": "Výuková one-page prezentace: poddotazy a operátory IN, NOT IN, ANY/SOME, ALL, EXISTS a NOT EXISTS v MySQL / MariaDB – princip, praktické ukázky, chování s NULL a prázdnou množinou, časté chyby a úlohy."
+      },
+      {
+        "cislo": 5,
+        "soubor": "3r/5_sql-regularni-vyrazy-regexp-rlike.html",
+        "nazev": "SQL – regulární výrazy (REGEXP / RLIKE)",
+        "popis": "Výuková one-page prezentace: regulární výrazy v MySQL / MariaDB – operátory REGEXP a RLIKE, znakové třídy, kotvy, kvantifikátory, skupiny, funkce REGEXP_REPLACE / REGEXP_SUBSTR a vzorové masky pro e-mail, telefon, PSČ, rodné číslo a další, včetně interaktivního testeru."
+      },
+      {
+        "cislo": 6,
+        "soubor": "3r/6_sql-mnozinove-operace-union-intersect-except.html",
+        "nazev": "SQL – množinové operace (UNION, INTERSECT, EXCEPT)",
+        "popis": "Výuková one-page prezentace: množinové operace v MySQL / MariaDB – UNION, UNION ALL, INTERSECT a EXCEPT, pravidla kompatibility, řazení výsledku, priorita operátorů, chování s NULL a duplicitami, náhrada pomocí IN / EXISTS a praktické použití (sestavy, emulace FULL OUTER JOIN)."
+      },
+      {
+        "cislo": 7,
+        "soubor": "3r/7_sql-vnorene-dotazy-poddotazy-v-praxi.html",
+        "nazev": "SQL – vnořené dotazy v praxi",
+        "popis": "Výuková one-page prezentace: vnořené dotazy (poddotazy) v MySQL / MariaDB – kde všude mohou být (SELECT, FROM, JOIN, WHERE, HAVING, ORDER BY), skalární, řádkové a tabulkové poddotazy, korelované poddotazy, odvozené tabulky, CTE (WITH), poddotazy v INSERT / UPDATE / DELETE a galerie praktických vzorů."
       }
     ]
   }

@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL – množinové operace (UNION, INTERSECT, EXCEPT) — VOŠ, SPŠ a SOŠ Varnsdorf</title>
+<meta name="description" content="Výuková one-page prezentace: množinové operace v MySQL / MariaDB – UNION, UNION ALL, INTERSECT a EXCEPT, pravidla kompatibility, řazení výsledku, priorita operátorů, chování s NULL a duplicitami, náhrada pomocí IN / EXISTS a praktické použití (sestavy, emulace FULL OUTER JOIN).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,200;0,400;0,600;0,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-top:#003b4b;--bg-bottom:#006783;--text:#fff;
+  --yellow:#ffd400;--yellow2:#ffea80;--blue:#41d7ff;--blue2:#00c0f3;
+  --green:#a6ce39;--green2:#c2dd78;--panel:rgba(0,27,34,.48);
+  --panel2:rgba(0,27,34,.68);--muted:rgba(255,255,255,.62);
+  --sidebar:280px;--danger:#ef4444;--pink:#ff8fb1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Raleway,sans-serif;color:var(--text);background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom)) fixed;line-height:1.6}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:
+ radial-gradient(circle at 78% 8%,rgba(65,215,255,.10),transparent 25%),
+ radial-gradient(circle at 18% 70%,rgba(166,206,57,.07),transparent 25%)}
+a{color:inherit}
+aside{position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:2rem 1.5rem;background:rgba(0,20,26,.76);backdrop-filter:blur(20px);z-index:10;overflow-y:auto}
+main{margin-left:var(--sidebar);max-width:1250px;padding:3.5rem 3rem 5rem}
+.logo{display:flex;align-items:center;gap:1rem;text-decoration:none;margin-bottom:2.2rem}
+.logo svg{width:50px;height:43px;flex:none}.logo b{font-size:.84rem;line-height:1.25;letter-spacing:.05em}.logo span{color:var(--blue)}
+.nav-title{font-size:.72rem;letter-spacing:.16em;color:var(--muted);font-weight:700;margin-bottom:1rem}
+nav ul{list-style:none;margin:0}nav li{margin-bottom:.1rem;padding:0}nav li:before{display:none}
+nav a{display:flex;gap:.75rem;align-items:center;text-decoration:none;color:rgba(255,255,255,.68);padding:.5rem .9rem;font-weight:600;font-size:.86rem;border-left:3px solid transparent;transition:.2s}
+nav a:hover,nav a.active{color:#fff;background:rgba(65,215,255,.09);border-left-color:var(--blue)}
+.side-note{margin-top:1.8rem;color:var(--muted);font-size:.72rem}
+section{scroll-margin-top:2rem;margin-bottom:5.5rem}
+.eyebrow{color:var(--blue);font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.16em}
+h1{font-size:clamp(2.7rem,6vw,5.2rem);line-height:1.02;letter-spacing:-.045em;margin:.6rem 0 1.4rem}
+h1 em{font-style:normal;color:var(--yellow)}
+h2{font-size:clamp(1.9rem,4vw,2.7rem);line-height:1.15;margin:.35rem 0 1.2rem;letter-spacing:-.025em}
+h3{font-size:1.35rem;line-height:1.25;margin-bottom:.65rem}
+p{margin-bottom:1rem}strong{font-weight:700}.muted{color:var(--muted)}
+.lead{font-size:1.18rem;font-weight:200;line-height:1.7}
+.hero{min-height:78vh;display:flex;align-items:center}
+.hero-inner{max-width:940px}
+.hero-kicker{display:inline-flex;align-items:center;gap:.55rem;color:var(--green);font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:.76rem}
+.hero-kicker:before{content:"";width:28px;height:3px;background:var(--green)}
+.hero-sub{max-width:780px;font-size:1.28rem;color:rgba(255,255,255,.84);font-weight:200}
+.chips{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.8rem}.chip{padding:.42rem .75rem;background:rgba(255,255,255,.07);font-size:.8rem;font-weight:600;font-family:Consolas,monospace}
+.panel{background:var(--panel);backdrop-filter:blur(12px);box-shadow:0 12px 35px rgba(0,0,0,.22);padding:2rem}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.grid2>*,.grid3>*,.grid4>*{min-width:0}
+.card{background:rgba(0,20,26,.34);padding:1.45rem;min-height:100%}
+.card.accent-blue{border-top:3px solid var(--blue)}.card.accent-yellow{border-top:3px solid var(--yellow)}.card.accent-green{border-top:3px solid var(--green)}.card.accent-red{border-top:3px solid var(--danger)}
+.card p:last-child{margin-bottom:0}
+.question{font-size:1.55rem;font-weight:600;line-height:1.3}.answer{margin-top:1.1rem;padding-left:1rem;border-left:3px solid var(--yellow)}
+.badge{display:inline-block;padding:.18rem .5rem;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem}
+.b-blue{background:rgba(65,215,255,.14);color:var(--blue)}.b-yellow{background:rgba(255,212,0,.14);color:var(--yellow)}.b-green{background:rgba(166,206,57,.14);color:var(--green)}.b-red{background:rgba(239,68,68,.16);color:#ff8a8a}
+.callout{margin-top:1.4rem;padding:1.1rem 1.25rem;border-left:4px solid var(--blue);background:rgba(65,215,255,.07)}.callout.yellow{border-left-color:var(--yellow);background:rgba(255,212,0,.07)}.callout.green{border-left-color:var(--green);background:rgba(166,206,57,.07)}.callout.red{border-left-color:var(--danger);background:rgba(239,68,68,.08)}
+ul{list-style:none;margin:.7rem 0}li{padding:.28rem 0 .28rem 1.35rem;position:relative}li:before{content:"";position:absolute;left:0;top:.78em;width:.72em;height:.72em;background:var(--yellow);clip-path:polygon(0 0,100% 50%,0 100%,20% 50%)}
+.code{font-family:Consolas,monospace;background:rgba(0,0,0,.3);padding:.12rem .35rem;color:var(--yellow2)}
+.sqlwrap{position:relative;margin:1rem 0}
+pre.sql{font-family:Consolas,monospace;font-size:.95rem;display:block;padding:1.3rem 1.5rem;line-height:1.75;white-space:pre;color:#fff;background:rgba(0,0,0,.38);overflow-x:auto}
+pre.sql .k{color:var(--yellow);font-weight:700}pre.sql .f{color:var(--blue)}pre.sql .s{color:var(--green2)}pre.sql .n{color:var(--pink)}pre.sql .c{color:var(--muted);font-style:italic}
+.copy{position:absolute;top:.5rem;right:.5rem;background:rgba(255,255,255,.08);border:0;color:var(--muted);font:600 .72rem Raleway,sans-serif;padding:.3rem .6rem;cursor:pointer;letter-spacing:.05em}
+.copy:hover{color:#fff;background:rgba(65,215,255,.18)}
+.table-wrap{overflow-x:auto}
+table.data{border-collapse:collapse;font-size:.88rem;width:100%}
+table.data th{text-align:left;color:var(--blue);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;background:rgba(0,20,26,.75);padding:.55rem .75rem;font-family:Consolas,monospace;white-space:nowrap}
+table.data td{padding:.45rem .75rem;background:rgba(0,20,26,.25);font-family:Consolas,monospace;white-space:nowrap}
+table.data tr:nth-child(even) td{background:rgba(255,255,255,.035)}
+table.data td.num{text-align:right}
+.null{color:var(--pink);font-style:italic}
+.tname{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:.2rem 0 .4rem;font-family:Consolas,monospace}
+.result-label{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:.4rem 0 .4rem}
+.compare{width:100%;border-collapse:collapse;font-size:.92rem}.compare th{text-align:left;color:var(--blue);font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;background:rgba(0,20,26,.75);padding:1rem}.compare td{padding:1rem;background:rgba(0,20,26,.25);vertical-align:top}.compare tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+tr.ra td:first-child{box-shadow:inset 4px 0 var(--yellow)}tr.rb td:first-child{box-shadow:inset 4px 0 var(--blue)}tr.rab td:first-child{box-shadow:inset 4px 0 var(--green)}tr.rt td{color:var(--yellow);font-weight:700}
+.ex-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.ex-tabs button{background:rgba(255,255,255,.07);border:0;color:rgba(255,255,255,.8);font:700 .85rem Consolas,monospace;padding:.65rem 1rem;cursor:pointer;border-bottom:3px solid transparent}
+.ex-tabs button:hover{background:rgba(65,215,255,.12);color:#fff}
+.ex-tabs button.on{background:rgba(255,212,0,.14);color:var(--yellow);border-bottom-color:var(--yellow)}
+details{background:rgba(0,20,26,.34);margin-bottom:1rem;border-left:3px solid var(--green)}
+summary{cursor:pointer;padding:1.1rem 1.3rem;font-weight:600;font-size:1.05rem;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"▸";color:var(--green);margin-right:.6rem;display:inline-block;transition:transform .2s}
+details[open] summary:before{transform:rotate(90deg)}
+details .sol{padding:0 1.3rem 1.2rem}
+footer{padding:2rem 0;color:var(--muted);font-size:.75rem;border-top:1px solid rgba(255,255,255,.08)}
+.mobile{display:none}
+/* Vennovy diagramy */
+.venn{width:100%;max-width:260px;height:auto;display:block;margin:0 auto .6rem}
+.venn .ca,.venn .cb{fill:none;stroke:rgba(255,255,255,.55);stroke-width:2}
+.venn .fill{fill:rgba(166,206,57,.55)}
+.venn text{fill:#fff;font:700 15px Consolas,monospace}
+.venn-big{max-width:520px}
+.venn-big text.nm{font:600 15px Raleway,sans-serif}
+.venn-big text.lbl{font:700 14px Consolas,monospace;fill:var(--yellow)}
+.venn-big text.lbl.b{fill:var(--blue)}
+.venn-big g.dim text.nm{opacity:.3}
+.count{display:inline-block;background:var(--yellow);color:#002d38;font-weight:700;padding:.1rem .5rem;margin-right:.4rem}
+/* stack */
+.stack{display:grid;gap:4px;font-family:Consolas,monospace;font-size:.9rem}
+.stack div{padding:.4rem .7rem;background:rgba(0,0,0,.3)}
+.stack .op{background:none;color:var(--yellow);font-weight:700;text-align:center;padding:.15rem}
+@media(max-width:1200px){.grid4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:991px){
+ aside{display:none}.mobile{display:flex;position:sticky;top:0;z-index:20;background:rgba(0,20,26,.92);backdrop-filter:blur(15px);padding:.8rem 1rem;justify-content:space-between;align-items:center}.mobile .logo{margin:0}.mobile button{background:none;border:0;color:#fff;font-size:1.5rem}main{margin:0;padding:2rem 1.2rem}.hero{min-height:75vh}.grid2,.grid3,.grid4{grid-template-columns:1fr}.panel{padding:1.35rem}.compare{min-width:640px}}
+</style>
+</head>
+<body>
+<div class="mobile"><a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd400"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffea80"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#41d7ff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c0f3"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#c2dd78"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a6ce39"/></svg><b>VOŠ | SPŠ | SOŠ<br><span>Varnsdorf</span></b></a><button onclick="document.querySelector('aside').style.display='block'" aria-label="Menu">☰</button></div>
+
+<aside>
+<a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd400"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffea80"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#41d7ff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c0f3"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#c2dd78"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a6ce39"/></svg><b>VOŠ | SPŠ | SOŠ<br><span>Varnsdorf</span></b></a>
+<div class="nav-title">SQL • UNION, INTERSECT, EXCEPT</div>
+<nav><ul>
+<li><a class="active" href="#start">⌂ <span>Dotaz + dotaz</span></a></li>
+<li><a href="#overview">∪ <span>Tři operace</span></a></li>
+<li><a href="#data">▤ <span>Ukázková data</span></a></li>
+<li><a href="#rules">§ <span>Pravidla</span></a></li>
+<li><a href="#union">∪ <span>UNION a UNION ALL</span></a></li>
+<li><a href="#intersect">∩ <span>INTERSECT</span></a></li>
+<li><a href="#except">∖ <span>EXCEPT</span></a></li>
+<li><a href="#explorer">▶ <span>Vyzkoušej si</span></a></li>
+<li><a href="#order">↕ <span>Řazení a priorita</span></a></li>
+<li><a href="#null">∅ <span>NULL a duplicity</span></a></li>
+<li><a href="#vs-join">⚖ <span>Množiny vs. JOIN</span></a></li>
+<li><a href="#use">⚙ <span>Použití v praxi</span></a></li>
+<li><a href="#pitfalls">⚠ <span>Na co pozor?</span></a></li>
+<li><a href="#practice">✎ <span>Procvič si</span></a></li>
+<li><a href="#summary">→ <span>Co si odnést</span></a></li>
+</ul></nav>
+<div class="side-note">MySQL 8.0.31+ / MariaDB 10.3+<br>Navazuje na: regulární výrazy, IN / EXISTS</div>
+</aside>
+
+<main>
+<!-- HERO -->
+<section id="start" class="hero">
+<div class="hero-inner">
+<div class="hero-kicker">SQL • DQL • MySQL / MariaDB</div>
+<h1>Výsledek + výsledek. <em>UNION, INTERSECT, EXCEPT.</em></h1>
+<p class="hero-sub">JOIN skládá tabulky <strong>vedle sebe</strong> – přidává sloupce. Množinové operace skládají výsledky dotazů <strong>pod sebe</strong> – pracují s řádky. Sjednocení, průnik a rozdíl znáš z matematiky; v SQL fungují úplně stejně.</p>
+<div class="chips"><span class="chip">UNION</span><span class="chip">UNION ALL</span><span class="chip">INTERSECT</span><span class="chip">EXCEPT</span><span class="chip">A ∪ B</span><span class="chip">A ∩ B</span><span class="chip">A ∖ B</span></div>
+<div class="callout yellow"><strong>Kde jsme:</strong> v kapitole o JOIN jsme UNION potkali jen letmo – při emulaci <span class="code">FULL OUTER JOIN</span>. V kapitole o poddotazech jsme pomocí <span class="code">IN</span> a <span class="code">NOT EXISTS</span> hledali „mají obojí“ a „mají jedno, ale ne druhé“. Dnes uvidíme, že to jde zapsat i přímo jako průnik a rozdíl množin.</div>
+</div>
+</section>
+
+<!-- 01 OVERVIEW -->
+<section id="overview">
+<div class="eyebrow">01 • PŘEHLED</div><h2>Tři operace, dvě množiny</h2>
+<p class="lead">Máme dva dotazy. Každý vrátí množinu řádků – <strong>A</strong> a <strong>B</strong>. Množinová operace z nich udělá jeden výsledek.</p>
+<div class="grid4">
+<div class="card accent-green"><svg class="venn" viewBox="0 0 200 120"><defs><clipPath id="cA1"><circle cx="75" cy="60" r="50"/></clipPath></defs><circle class="fill" cx="75" cy="60" r="50"/><circle class="fill" cx="125" cy="60" r="50"/><circle class="ca" cx="75" cy="60" r="50"/><circle class="cb" cx="125" cy="60" r="50"/><text x="45" y="65">A</text><text x="147" y="65">B</text></svg>
+<h3 class="code" style="background:none;padding:0">UNION</h3><p><strong>Sjednocení</strong> A ∪ B – vše, co je v A <em>nebo</em> v B. Duplicity odstraní.</p></div>
+<div class="card accent-yellow"><svg class="venn" viewBox="0 0 200 120"><circle class="fill" cx="75" cy="60" r="50" style="fill:rgba(166,206,57,.4)"/><circle class="fill" cx="125" cy="60" r="50" style="fill:rgba(166,206,57,.4)"/><circle class="ca" cx="75" cy="60" r="50"/><circle class="cb" cx="125" cy="60" r="50"/><text x="45" y="65">A</text><text x="147" y="65">B</text></svg>
+<h3 class="code" style="background:none;padding:0">UNION ALL</h3><p>Totéž, ale <strong>ponechá duplicity</strong> – řádky jen „slepí“ pod sebe. Rychlejší.</p></div>
+<div class="card accent-blue"><svg class="venn" viewBox="0 0 200 120"><defs><clipPath id="cA2"><circle cx="75" cy="60" r="50"/></clipPath></defs><circle class="fill" cx="125" cy="60" r="50" clip-path="url(#cA2)"/><circle class="ca" cx="75" cy="60" r="50"/><circle class="cb" cx="125" cy="60" r="50"/><text x="45" y="65">A</text><text x="147" y="65">B</text></svg>
+<h3 class="code" style="background:none;padding:0">INTERSECT</h3><p><strong>Průnik</strong> A ∩ B – jen to, co je v A <em>i</em> v B.</p></div>
+<div class="card accent-red"><svg class="venn" viewBox="0 0 200 120"><defs><mask id="mB3"><rect width="200" height="120" fill="#fff"/><circle cx="125" cy="60" r="50" fill="#000"/></mask></defs><circle class="fill" cx="75" cy="60" r="50" mask="url(#mB3)"/><circle class="ca" cx="75" cy="60" r="50"/><circle class="cb" cx="125" cy="60" r="50"/><text x="45" y="65">A</text><text x="147" y="65">B</text></svg>
+<h3 class="code" style="background:none;padding:0">EXCEPT</h3><p><strong>Rozdíl</strong> A ∖ B – to, co je v A, ale <em>není</em> v B. Pořadí záleží!</p></div>
+</div>
+<div class="grid2" style="margin-top:1.5rem">
+<div class="panel">
+<h3>Obecný zápis</h3>
+<div class="sqlwrap"><pre class="sql">SELECT sloupce FROM …   -- dotaz A
+UNION | UNION ALL | INTERSECT | EXCEPT
+SELECT sloupce FROM …   -- dotaz B
+ORDER BY …;             -- řadí se celý výsledek</pre></div>
+</div>
+<div class="panel">
+<h3>Podpora v databázích</h3>
+<div class="table-wrap"><table class="data">
+<tr><th>Operace</th><th>MySQL</th><th>MariaDB</th></tr>
+<tr><td>UNION [ALL]</td><td>vždy</td><td>vždy</td></tr>
+<tr><td>INTERSECT, EXCEPT</td><td>8.0.31+</td><td>10.3+</td></tr>
+<tr><td>INTERSECT ALL, EXCEPT ALL</td><td>8.0.31+</td><td>10.5+</td></tr>
+</table></div>
+<p class="muted" style="margin-top:.6rem">Ve starších verzích se průnik a rozdíl píšou přes <span class="code">IN</span> / <span class="code">EXISTS</span> – ukážeme si to.</p>
+</div>
+</div>
+</section>
+
+<!-- 02 DATA -->
+<section id="data">
+<div class="eyebrow">02 • UKÁZKOVÁ DATA</div><h2>Škola + nová tabulka teachers</h2>
+<p class="lead">Používáme stejnou databázi jako v minulých kapitolách. Přibyla jen tabulka <span class="code">teachers</span> – a schválně v ní je učitel <strong>Novák</strong>, stejné příjmení jako má žák.</p>
+<div class="grid3">
+<div><div class="tname">students</div><div class="table-wrap"><table class="data">
+<tr><th>id</th><th>name</th><th>class_id</th></tr>
+<tr><td>1</td><td>Novák</td><td class="num">1</td></tr>
+<tr><td>2</td><td>Svobodová</td><td class="num">1</td></tr>
+<tr><td>3</td><td>Dvořák</td><td class="num">2</td></tr>
+<tr><td>4</td><td>Černá</td><td class="num">2</td></tr>
+<tr><td>5</td><td>Malý</td><td class="num null">NULL</td></tr></table></div></div>
+<div><div class="tname">teachers</div><div class="table-wrap"><table class="data">
+<tr><th>id</th><th>name</th><th>subject_id</th></tr>
+<tr><td>1</td><td>Horák</td><td class="num">1</td></tr>
+<tr><td>2</td><td>Veselá</td><td class="num">2</td></tr>
+<tr><td>3</td><td>Novák</td><td class="num">3</td></tr></table></div>
+<div class="tname" style="margin-top:1rem">classes</div><div class="table-wrap"><table class="data">
+<tr><th>id</th><th>name</th></tr><tr><td>1</td><td>2.A</td></tr><tr><td>2</td><td>2.B</td></tr><tr><td>3</td><td>3.C</td></tr></table></div></div>
+<div><div class="tname">subjects</div><div class="table-wrap"><table class="data">
+<tr><th>id</th><th>code</th></tr><tr><td>1</td><td>MAT</td></tr><tr><td>2</td><td>CJL</td></tr><tr><td>3</td><td>DAT</td></tr><tr><td>4</td><td>ANJ</td></tr></table></div>
+<div class="tname" style="margin-top:1rem">grades</div><div class="table-wrap"><table class="data">
+<tr><th>student_id</th><th>subject_id</th><th>grade</th></tr>
+<tr><td class="num">1</td><td class="num">1</td><td class="num">1</td></tr>
+<tr><td class="num">1</td><td class="num">3</td><td class="num">1</td></tr>
+<tr><td class="num">2</td><td class="num">1</td><td class="num">3</td></tr>
+<tr><td class="num">2</td><td class="num">2</td><td class="num">1</td></tr>
+<tr><td class="num">3</td><td class="num">1</td><td class="num">4</td></tr>
+<tr><td class="num">5</td><td class="num">3</td><td class="num">2</td></tr></table></div></div>
+</div>
+<div class="panel" style="margin-top:1.5rem">
+<h3>Dvě množiny, se kterými budeme nejčastěji pracovat</h3>
+<div class="grid2">
+<div><span class="badge b-yellow">A • žáci se známkou z MAT</span>
+<div class="sqlwrap"><pre class="sql">SELECT student_id FROM grades WHERE subject_id = 1
+-- 1, 2, 3  (Novák, Svobodová, Dvořák)</pre></div></div>
+<div><span class="badge b-blue">B • žáci se známkou z DAT</span>
+<div class="sqlwrap"><pre class="sql">SELECT student_id FROM grades WHERE subject_id = 3
+-- 1, 5  (Novák, Malý)</pre></div></div>
+</div>
+</div>
+<details><summary>Skript pro vytvoření databáze – zkopíruj a vyzkoušej</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">CREATE TABLE classes (
+  id   INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(10) NOT NULL
+);
+CREATE TABLE students (
+  id       INT AUTO_INCREMENT PRIMARY KEY,
+  name     VARCHAR(50) NOT NULL,
+  class_id INT NULL,
+  FOREIGN KEY (class_id) REFERENCES classes(id)
+);
+CREATE TABLE subjects (
+  id   INT AUTO_INCREMENT PRIMARY KEY,
+  code CHAR(3)     NOT NULL,
+  name VARCHAR(50) NOT NULL
+);
+CREATE TABLE grades (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT NOT NULL,
+  subject_id INT NOT NULL,
+  grade      TINYINT NOT NULL,
+  FOREIGN KEY (student_id) REFERENCES students(id),
+  FOREIGN KEY (subject_id) REFERENCES subjects(id)
+);
+CREATE TABLE teachers (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  name       VARCHAR(50) NOT NULL,
+  subject_id INT NOT NULL,
+  FOREIGN KEY (subject_id) REFERENCES subjects(id)
+);
+
+INSERT INTO classes (id, name) VALUES (1,'2.A'), (2,'2.B'), (3,'3.C');
+INSERT INTO students (id, name, class_id) VALUES
+  (1,'Novák',1), (2,'Svobodová',1), (3,'Dvořák',2), (4,'Černá',2), (5,'Malý',NULL);
+INSERT INTO subjects (id, code, name) VALUES
+  (1,'MAT','Matematika'), (2,'CJL','Český jazyk'), (3,'DAT','Databáze'), (4,'ANJ','Anglický jazyk');
+INSERT INTO grades (student_id, subject_id, grade) VALUES
+  (1,1,1), (1,3,1), (2,1,3), (2,2,1), (3,1,4), (5,3,2);
+INSERT INTO teachers (id, name, subject_id) VALUES
+  (1,'Horák',1), (2,'Veselá',2), (3,'Novák',3);</pre></div>
+</div></details>
+</section>
+
+<!-- 03 RULES -->
+<section id="rules">
+<div class="eyebrow">03 • PRAVIDLA</div><h2>Kdy jdou dva dotazy spojit</h2>
+<p class="lead">Řádky z obou dotazů skončí v <strong>jedné tabulce</strong>. Musí do ní proto „pasovat“ – jako když skládáš dvě hromádky kartiček se stejnými kolonkami.</p>
+<div class="grid3">
+<div class="card accent-green"><span class="badge b-green">1</span><h3>Stejný počet sloupců</h3><p>Jinak <span class="code">ERROR 1222: The used SELECT statements have a different number of columns</span>.</p></div>
+<div class="card accent-green"><span class="badge b-green">2</span><h3>Slučitelné typy podle pořadí</h3><p>Sloupce se párují <strong>podle pozice</strong>, ne podle názvu. 1. s 1., 2. s 2. Na typu by měly odpovídat (číslo s číslem, text s textem).</p></div>
+<div class="card accent-green"><span class="badge b-green">3</span><h3>Názvy z prvního dotazu</h3><p>Výsledek přebírá názvy (aliasy) sloupců z <strong>prvního</strong> SELECTu. Aliasy v dalších dotazech se ignorují.</p></div>
+</div>
+<div class="grid2" style="margin-top:1.5rem">
+<div>
+<span class="badge b-red">Chyba: různý počet sloupců</span>
+<div class="sqlwrap"><pre class="sql">SELECT id, name FROM students
+UNION
+SELECT name FROM teachers;
+-- ERROR 1222 (21000)</pre></div>
+</div>
+<div>
+<span class="badge b-yellow">Projde, ale je to nesmysl</span>
+<div class="sqlwrap"><pre class="sql">SELECT code AS kod FROM subjects WHERE id = 1
+UNION
+SELECT name FROM classes WHERE id = 1;
+-- kod: MAT, 2.A   ← kód předmětu a název třídy v 1 sloupci</pre></div>
+<p class="muted">Databáze kontroluje jen počet a typ, <strong>ne smysl</strong>. Hlídej si, aby sloupce na stejné pozici znamenaly totéž.</p>
+</div>
+</div>
+<div class="callout">Při míchání čísla a textu (<span class="code">SELECT id … UNION SELECT name …</span>) MySQL i MariaDB nehlásí chybu – výsledný sloupec převedou na text. Raději se tomu vyhni.</div>
+</section>
+
+<!-- 04 UNION -->
+<section id="union">
+<div class="eyebrow">04 • UNION A UNION ALL</div><h2>Sjednocení: všechno dohromady</h2>
+<p class="lead">Úloha: <strong>seznam všech lidí ve škole</strong> – žáků i učitelů. Data jsou ve dvou tabulkách, které spolu nemají žádnou vazbu, takže JOIN nepomůže.</p>
+<div class="grid2">
+<div>
+<span class="badge b-green">UNION</span>
+<div class="sqlwrap"><pre class="sql">SELECT name FROM students
+UNION
+SELECT name FROM teachers;</pre></div>
+<p class="result-label">Výsledek – 7 řádků</p>
+<div class="table-wrap"><table class="data"><tr><th>name</th></tr>
+<tr class="ra"><td>Novák</td></tr><tr class="ra"><td>Svobodová</td></tr><tr class="ra"><td>Dvořák</td></tr><tr class="ra"><td>Černá</td></tr><tr class="ra"><td>Malý</td></tr><tr class="rb"><td>Horák</td></tr><tr class="rb"><td>Veselá</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">Učitel Novák „zmizel“ – řádek <span class="code">Novák</span> už ve výsledku byl a UNION duplicity odstraňuje.</p>
+</div>
+<div>
+<span class="badge b-yellow">UNION ALL</span>
+<div class="sqlwrap"><pre class="sql">SELECT name FROM students
+UNION ALL
+SELECT name FROM teachers;</pre></div>
+<p class="result-label">Výsledek – 8 řádků</p>
+<div class="table-wrap"><table class="data"><tr><th>name</th></tr>
+<tr class="ra"><td>Novák</td></tr><tr class="ra"><td>Svobodová</td></tr><tr class="ra"><td>Dvořák</td></tr><tr class="ra"><td>Černá</td></tr><tr class="ra"><td>Malý</td></tr><tr class="rb"><td>Horák</td></tr><tr class="rb"><td>Veselá</td></tr><tr class="rb"><td>Novák</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">Obě hromádky pod sebou, nic se neporovnává ani neodstraňuje.</p>
+</div>
+</div>
+
+<h3 style="margin-top:2.2rem">Rozlišovací sloupec: kdo je kdo?</h3>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">SELECT name, 'žák'    AS role FROM students
+UNION
+SELECT name, 'učitel'         FROM teachers
+ORDER BY name, role;</pre></div>
+<div><div class="table-wrap"><table class="data"><tr><th>name</th><th>role</th></tr>
+<tr class="ra"><td>Černá</td><td>žák</td></tr><tr class="ra"><td>Dvořák</td><td>žák</td></tr><tr class="rb"><td>Horák</td><td>učitel</td></tr><tr class="ra"><td>Malý</td><td>žák</td></tr><tr class="rb"><td>Novák</td><td>učitel</td></tr><tr class="ra"><td>Novák</td><td>žák</td></tr><tr class="ra"><td>Svobodová</td><td>žák</td></tr><tr class="rb"><td>Veselá</td><td>učitel</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">Teď jsou oba Novákové – řádky <span class="code">(Novák, žák)</span> a <span class="code">(Novák, učitel)</span> se liší. <strong>Duplicita = shoda ve všech sloupcích.</strong></p></div>
+</div>
+
+<div class="grid2" style="margin-top:1.5rem">
+<div class="card accent-green"><h3>UNION</h3><p>Výsledek musí databáze <strong>porovnat a odstranit duplicity</strong> (podobně jako <span class="code">DISTINCT</span>). U velkých dat to stojí čas.</p></div>
+<div class="card accent-yellow"><h3>UNION ALL</h3><p>Když víš, že duplicity nevzniknou (nebo je chceš – např. pro sčítání), použij <strong>UNION ALL</strong>. Je rychlejší.</p></div>
+</div>
+<div class="callout yellow"><strong>Pozor:</strong> UNION odstraní i duplicity <em>uvnitř jednoho</em> dotazu. <span class="code">SELECT grade FROM grades WHERE subject_id = 1 UNION SELECT grade … subject_id = 3</span> vrátí <span class="code">1, 3, 4, 2</span> – jednička z MAT i z DAT je tam jen jednou.</div>
+</section>
+
+<!-- 05 INTERSECT -->
+<section id="intersect">
+<div class="eyebrow">05 • INTERSECT</div><h2>Průnik: v obou zároveň</h2>
+<p class="lead">Úloha: <strong>kteří žáci mají známku z matematiky i z databází?</strong></p>
+<div class="grid2">
+<div>
+<div class="sqlwrap"><pre class="sql">SELECT student_id FROM grades WHERE subject_id = 1   -- MAT
+INTERSECT
+SELECT student_id FROM grades WHERE subject_id = 3;  -- DAT</pre></div>
+<p class="result-label">Výsledek – 1 řádek</p>
+<div class="table-wrap" style="max-width:220px"><table class="data"><tr><th>student_id</th></tr><tr class="rab"><td class="num">1</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">{1, 2, 3} ∩ {1, 5} = {1} → Novák.</p>
+</div>
+<div>
+<h3>Stejná úloha bez INTERSECT</h3>
+<div class="sqlwrap"><pre class="sql">-- přes IN (z minulé kapitoly)
+SELECT DISTINCT student_id
+FROM grades
+WHERE subject_id = 1
+  AND student_id IN (SELECT student_id
+                     FROM grades
+                     WHERE subject_id = 3);</pre></div>
+<p class="muted">Funguje i ve starších verzích. <span class="code">DISTINCT</span> je potřeba, INTERSECT duplicity odstraňuje sám.</p>
+</div>
+</div>
+<h3 style="margin-top:2.2rem">Průnik přes více sloupců</h3>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">-- jména, která mají žák i učitel
+SELECT name FROM students
+INTERSECT
+SELECT name FROM teachers;
+-- Novák</pre></div>
+<div class="sqlwrap"><pre class="sql">-- jméno A třída musí sedět obojí
+SELECT name, class_id FROM students WHERE id &lt;= 3
+INTERSECT
+SELECT name, class_id FROM students WHERE class_id = 1;
+-- Novák 1, Svobodová 1</pre></div>
+</div>
+<div class="callout">INTERSECT porovnává <strong>celé řádky</strong>. Řádek projde, jen když se ve všech sloupcích shoduje s nějakým řádkem druhého dotazu.</div>
+</section>
+
+<!-- 06 EXCEPT -->
+<section id="except">
+<div class="eyebrow">06 • EXCEPT</div><h2>Rozdíl: v prvním, ale ne ve druhém</h2>
+<p class="lead">Úloha: <strong>kdo má známku z matematiky, ale ne z databází?</strong> U rozdílu záleží na pořadí – A ∖ B není totéž co B ∖ A.</p>
+<div class="grid2">
+<div>
+<span class="badge b-yellow">A ∖ B</span>
+<div class="sqlwrap"><pre class="sql">SELECT student_id FROM grades WHERE subject_id = 1
+EXCEPT
+SELECT student_id FROM grades WHERE subject_id = 3;
+-- 2, 3   (Svobodová, Dvořák)</pre></div>
+</div>
+<div>
+<span class="badge b-blue">B ∖ A</span>
+<div class="sqlwrap"><pre class="sql">SELECT student_id FROM grades WHERE subject_id = 3
+EXCEPT
+SELECT student_id FROM grades WHERE subject_id = 1;
+-- 5   (Malý)</pre></div>
+</div>
+</div>
+
+<h3 style="margin-top:2.2rem">Typické použití: „co chybí“</h3>
+<div class="grid2">
+<div>
+<div class="sqlwrap"><pre class="sql">-- žáci bez jediné známky
+SELECT id, name FROM students
+EXCEPT
+SELECT s.id, s.name
+FROM students AS s
+JOIN grades AS g ON g.student_id = s.id;</pre></div>
+<p class="result-label">Výsledek: 4, Černá</p>
+</div>
+<div>
+<div class="sqlwrap"><pre class="sql">-- předměty, ze kterých nikdo nemá známku
+SELECT id FROM subjects
+EXCEPT
+SELECT subject_id FROM grades;</pre></div>
+<p class="result-label">Výsledek: 4 (ANJ)</p>
+</div>
+</div>
+
+<div class="panel" style="margin-top:1.5rem">
+<h3>Stejný rozdíl třemi způsoby</h3>
+<div class="grid3">
+<div><span class="badge b-green">EXCEPT</span>
+<div class="sqlwrap"><pre class="sql">SELECT id FROM classes
+EXCEPT
+SELECT class_id
+FROM students;</pre></div></div>
+<div><span class="badge b-green">NOT EXISTS</span>
+<div class="sqlwrap"><pre class="sql">SELECT c.id FROM classes c
+WHERE NOT EXISTS (
+  SELECT 1 FROM students s
+  WHERE s.class_id = c.id);</pre></div></div>
+<div><span class="badge b-red">NOT IN</span>
+<div class="sqlwrap"><pre class="sql">SELECT id FROM classes
+WHERE id NOT IN (
+  SELECT class_id
+  FROM students);</pre></div></div>
+</div>
+<p>Úloha z minulé kapitoly: <strong>třídy bez žáků</strong>. EXCEPT i NOT EXISTS vrátí <span class="code">3</span> (3.C). NOT IN vrátí <strong>nic</strong> – Malý má <span class="code">class_id = NULL</span>. Proč EXCEPT tuto past nemá, vysvětlíme v kapitole 09.</p>
+</div>
+</section>
+
+<!-- 07 EXPLORER -->
+<section id="explorer">
+<div class="eyebrow">07 • VYZKOUŠEJ SI</div><h2>Vennův diagram naživo</h2>
+<p class="lead">A = žáci se známkou z <span style="color:var(--yellow)">MAT</span>, B = žáci se známkou z <span style="color:var(--blue)">DAT</span>. Vyber operaci a sleduj, které části diagramu a které řádky zůstanou.</p>
+<div class="panel">
+<div class="ex-tabs" id="vOps"></div>
+<div class="grid2" style="align-items:center">
+<div><svg class="venn venn-big" id="vSvg" viewBox="0 0 520 300"></svg></div>
+<div>
+<div class="sqlwrap"><pre class="sql" id="vSql"></pre></div>
+<p class="result-label">Výsledek <span id="vCount"></span></p>
+<div class="table-wrap"><table class="data" id="vRes"></table></div>
+</div>
+</div>
+<p id="vCap" style="margin-top:1rem"></p>
+</div>
+</section>
+
+<!-- 08 ORDER -->
+<section id="order">
+<div class="eyebrow">08 • ŘAZENÍ A PRIORITA</div><h2>ORDER BY, LIMIT a závorky</h2>
+<div class="grid2">
+<div>
+<h3>ORDER BY patří na konec</h3>
+<p><span class="code">ORDER BY</span> a <span class="code">LIMIT</span> zapsané za posledním dotazem se týkají <strong>celého výsledku</strong>. Řadit lze podle názvu sloupce z prvního SELECTu.</p>
+<div class="sqlwrap"><pre class="sql">SELECT name FROM students
+UNION
+SELECT name FROM teachers
+ORDER BY name DESC
+LIMIT 3;
+-- Veselá, Svobodová, Novák</pre></div>
+</div>
+<div>
+<h3>Řazení uvnitř části = závorky</h3>
+<p>Chceš-li z každé části jen „nejlepší řádek“, obal dotaz do závorek s vlastním <span class="code">ORDER BY … LIMIT</span>.</p>
+<div class="sqlwrap"><pre class="sql">(SELECT 'MAT' AS predmet, grade
+ FROM grades WHERE subject_id = 1
+ ORDER BY grade LIMIT 1)          -- nejlepší z MAT
+UNION ALL
+(SELECT 'DAT', grade
+ FROM grades WHERE subject_id = 3
+ ORDER BY grade DESC LIMIT 1);    -- nejhorší z DAT
+-- MAT 1, DAT 2</pre></div>
+</div>
+</div>
+<div class="callout red"><strong>Bez závorek</strong> <span class="code">SELECT … ORDER BY … UNION SELECT …</span> skončí chybou. A <span class="code">ORDER BY</span> uvnitř závorek <strong>bez LIMIT</strong> databáze klidně ignoruje – pořadí výsledku zaručí jen ORDER BY na úplném konci.</div>
+
+<h3 style="margin-top:2.2rem">Priorita: INTERSECT má přednost</h3>
+<p>Stejně jako násobení před sčítáním: <strong>INTERSECT se vyhodnocuje dřív</strong> než UNION a EXCEPT. UNION a EXCEPT mezi sebou jdou zleva doprava.</p>
+<div class="grid2">
+<div>
+<span class="badge b-yellow">Bez závorek</span>
+<div class="sqlwrap"><pre class="sql">SELECT student_id FROM grades WHERE subject_id = 1  -- {1,2,3}
+UNION
+SELECT student_id FROM grades WHERE subject_id = 3  -- {1,5}
+INTERSECT
+SELECT student_id FROM grades WHERE subject_id = 2; -- {2}
+-- {1,2,3} ∪ ({1,5} ∩ {2}) = {1,2,3}</pre></div>
+</div>
+<div>
+<span class="badge b-green">Se závorkami</span>
+<div class="sqlwrap"><pre class="sql">(SELECT student_id FROM grades WHERE subject_id = 1
+ UNION
+ SELECT student_id FROM grades WHERE subject_id = 3)
+INTERSECT
+SELECT student_id FROM grades WHERE subject_id = 2;
+-- ({1,2,3} ∪ {1,5}) ∩ {2} = {2}</pre></div>
+</div>
+</div>
+<div class="callout green"><strong>Rada:</strong> kombinuješ-li různé množinové operace, vždy piš závorky. Kód je pak jednoznačný pro databázi i pro člověka.</div>
+</section>
+
+<!-- 09 NULL -->
+<section id="null">
+<div class="eyebrow">09 • NULL A DUPLICITY</div><h2>Množinové operace a NULL se kamarádí</h2>
+<p class="lead">U <span class="code">=</span>, <span class="code">IN</span> a <span class="code">NOT IN</span> platí: <span class="code">NULL = NULL</span> je UNKNOWN. Množinové operace ale řádky <strong>neporovnávají operátorem =</strong>, nýbrž zjišťují, zda jsou „stejné“ (<em>not distinct</em>). A dvě hodnoty NULL se považují za stejné.</p>
+<div class="grid2">
+<div>
+<div class="sqlwrap"><pre class="sql">SELECT class_id FROM students   -- 1,1,2,2,NULL
+UNION
+SELECT id FROM classes;         -- 1,2,3</pre></div>
+<div class="table-wrap" style="max-width:220px"><table class="data"><tr><th>class_id</th></tr><tr><td class="null">NULL</td></tr><tr><td class="num">1</td></tr><tr><td class="num">2</td></tr><tr><td class="num">3</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">NULL je ve výsledku <strong>jednou</strong> – UNION ho bere jako jednu hodnotu (stejně jako <span class="code">DISTINCT</span> a <span class="code">GROUP BY</span>). Pořadí řádků bez ORDER BY není zaručené.</p>
+</div>
+<div>
+<div class="table-wrap"><table class="compare">
+<tr><th>Výraz</th><th>Výsledek</th></tr>
+<tr><td><span class="code">3 NOT IN (1, 2, NULL)</span></td><td><span style="color:var(--yellow)">UNKNOWN</span> → řádek neprojde</td></tr>
+<tr><td><span class="code">{3} EXCEPT {1, 2, NULL}</span></td><td><span style="color:var(--green)">{3}</span> – 3 v B není, hotovo</td></tr>
+<tr><td><span class="code">{NULL} INTERSECT {NULL}</span></td><td><span style="color:var(--green)">{NULL}</span> – NULL se „rovná“ NULL</td></tr>
+<tr><td><span class="code">{NULL} EXCEPT {NULL}</span></td><td>prázdná množina</td></tr>
+</table></div>
+<div class="callout green">Proto <span class="code">SELECT id FROM classes EXCEPT SELECT class_id FROM students</span> správně vrátí 3.C, zatímco NOT IN nevrátí nic.</div>
+</div>
+</div>
+
+<h3 style="margin-top:2.2rem">INTERSECT ALL a EXCEPT ALL: počítá se s násobností</h3>
+<p>Bez <span class="code">ALL</span> pracují INTERSECT a EXCEPT s <strong>množinami</strong> (každý řádek jednou). S <span class="code">ALL</span> pracují s <strong>multimnožinami</strong> – počítají, kolikrát se který řádek vyskytuje.</p>
+<div class="grid2">
+<div class="panel">
+<p><span class="badge b-yellow">A</span> <span class="code">student_id</span> známek 1 a 2: <strong>1, 1, 2, 5</strong><br><span class="badge b-blue">B</span> <span class="code">student_id</span> známek z MAT: <strong>1, 2, 3</strong></p>
+<div class="table-wrap"><table class="data">
+<tr><th>Operace</th><th>Výsledek</th><th>Pravidlo</th></tr>
+<tr><td>A UNION B</td><td>1, 2, 3, 5</td><td>každý jednou</td></tr>
+<tr><td>A UNION ALL B</td><td>1, 1, 2, 5, 1, 2, 3</td><td>m + n</td></tr>
+<tr><td>A INTERSECT B</td><td>1, 2</td><td>je v obou</td></tr>
+<tr><td>A INTERSECT ALL B</td><td>1, 2</td><td>min(m, n)</td></tr>
+<tr><td>A EXCEPT B</td><td>5</td><td>v A, ne v B</td></tr>
+<tr><td>A EXCEPT ALL B</td><td>1, 5</td><td>max(m − n, 0)</td></tr>
+</table></div>
+</div>
+<div>
+<div class="sqlwrap"><pre class="sql">SELECT student_id FROM grades WHERE grade &lt;= 2
+EXCEPT ALL
+SELECT student_id FROM grades WHERE subject_id = 1;
+-- 1, 5</pre></div>
+<p>Jednička je v A <strong>dvakrát</strong>, v B <strong>jednou</strong>. EXCEPT ALL „odečte“ jen jeden výskyt, takže jedna jednička zůstane. Obyčejný EXCEPT ji vyřadí úplně.</p>
+<p class="muted">INTERSECT ALL / EXCEPT ALL: MySQL 8.0.31+, MariaDB 10.5+. Ve školní praxi je potřeba jen zřídka.</p>
+</div>
+</div>
+</section>
+
+<!-- 10 VS JOIN -->
+<section id="vs-join">
+<div class="eyebrow">10 • SROVNÁNÍ</div><h2>Množinové operace, JOIN, nebo poddotaz?</h2>
+<div class="grid2">
+<div class="panel">
+<h3>JOIN = vedle sebe</h3>
+<div class="stack"><div>students.name | classes.name</div><div>Novák | 2.A</div><div>Dvořák | 2.B</div></div>
+<p style="margin-top:1rem">Přidává <strong>sloupce</strong> z jiné tabulky podle vazby (cizí klíč).</p>
+</div>
+<div class="panel">
+<h3>UNION = pod sebou</h3>
+<div class="stack"><div style="color:var(--yellow)">Novák (students)</div><div style="color:var(--yellow)">Dvořák (students)</div><div class="op">UNION</div><div style="color:var(--blue)">Horák (teachers)</div></div>
+<p style="margin-top:1rem">Přidává <strong>řádky</strong> se stejnou strukturou. Vazba mezi tabulkami není potřeba.</p>
+</div>
+</div>
+<div class="table-wrap" style="margin-top:1.5rem"><table class="compare">
+<tr><th>Úloha</th><th>Množinově</th><th>Jinak</th></tr>
+<tr><td>A i B</td><td><span class="code">A INTERSECT B</span></td><td><span class="code">… WHERE x IN (B)</span>, <span class="code">EXISTS</span>, <span class="code">JOIN</span> + <span class="code">DISTINCT</span></td></tr>
+<tr><td>A, ale ne B</td><td><span class="code">A EXCEPT B</span></td><td><span class="code">NOT EXISTS</span>, <span class="code">LEFT JOIN … IS NULL</span>, <span class="code">NOT IN</span> (pozor na NULL)</td></tr>
+<tr><td>A nebo B (ze stejné tabulky)</td><td><span class="code">A UNION B</span></td><td>jeden dotaz s <span class="code">OR</span> ve WHERE – bývá jednodušší</td></tr>
+<tr><td>A nebo B (z různých tabulek)</td><td><span class="code">A UNION B</span></td><td>jinak to nejde</td></tr>
+</table></div>
+<div class="grid3" style="margin-top:1.5rem">
+<div class="card accent-green"><h3>Kdy množinově</h3><p>Když porovnáváš <strong>celé řádky</strong> (víc sloupců), když jsou data v různých tabulkách, nebo když je zápis jako „A bez B“ nejčitelnější.</p></div>
+<div class="card accent-blue"><h3>Kdy EXISTS / IN</h3><p>Když potřebuješ z hlavní tabulky <strong>další sloupce</strong>. EXCEPT vrátí jen sloupce, které jsou v obou dotazech.</p></div>
+<div class="card accent-yellow"><h3>Kdy OR</h3><p><span class="code">WHERE subject_id = 1 OR subject_id = 3</span> je pro jednu tabulku kratší než UNION dvou dotazů.</p></div>
+</div>
+</section>
+
+<!-- 11 USE -->
+<section id="use">
+<div class="eyebrow">11 • POUŽITÍ V PRAXI</div><h2>Kde se množinové operace hodí</h2>
+
+<div class="panel">
+<span class="badge b-yellow">Sestava se součtovým řádkem</span>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">SELECT c.name AS trida, COUNT(s.id) AS pocet
+FROM classes AS c
+LEFT JOIN students AS s ON s.class_id = c.id
+GROUP BY c.id, c.name
+
+UNION ALL
+SELECT 'bez třídy', COUNT(*)
+FROM students WHERE class_id IS NULL
+
+UNION ALL
+SELECT 'CELKEM', COUNT(*)
+FROM students;</pre></div>
+<div><div class="table-wrap"><table class="data"><tr><th>trida</th><th>pocet</th></tr>
+<tr><td>2.A</td><td class="num">2</td></tr><tr><td>2.B</td><td class="num">2</td></tr><tr><td>3.C</td><td class="num">0</td></tr><tr><td>bez třídy</td><td class="num">1</td></tr><tr class="rt"><td>CELKEM</td><td class="num">5</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">Tři různé dotazy, jedna tabulka. <span class="code">UNION ALL</span>, protože duplicity tu nevadí a nechceme o žádný řádek přijít. (Podobně funguje <span class="code">WITH ROLLUP</span> z kapitoly o seskupování.)</p></div>
+</div>
+</div>
+
+<div class="panel" style="margin-top:1.5rem">
+<span class="badge b-blue">Emulace FULL OUTER JOIN</span>
+<div class="grid2">
+<div class="sqlwrap"><pre class="sql">SELECT s.name AS student, c.name AS trida
+FROM students AS s
+LEFT JOIN classes AS c ON c.id = s.class_id
+UNION
+SELECT s.name, c.name
+FROM students AS s
+RIGHT JOIN classes AS c ON c.id = s.class_id;</pre></div>
+<div><div class="table-wrap"><table class="data"><tr><th>student</th><th>trida</th></tr>
+<tr><td>Novák</td><td>2.A</td></tr><tr><td>Svobodová</td><td>2.A</td></tr><tr><td>Dvořák</td><td>2.B</td></tr><tr><td>Černá</td><td>2.B</td></tr><tr><td>Malý</td><td class="null">NULL</td></tr><tr><td class="null">NULL</td><td>3.C</td></tr></table></div>
+<p class="muted" style="margin-top:.6rem">MySQL ani MariaDB <span class="code">FULL OUTER JOIN</span> nemají. LEFT JOIN přinese žáka bez třídy, RIGHT JOIN třídu bez žáků, UNION odstraní řádky, které vrátily oba.</p></div>
+</div>
+</div>
+
+<div class="grid2" style="margin-top:1.5rem">
+<div class="panel">
+<span class="badge b-green">Adresář / rozesílka</span>
+<div class="sqlwrap"><pre class="sql">-- jeden seznam kontaktů z více tabulek
+SELECT name, email, 'žák'      AS typ FROM students
+UNION ALL
+SELECT name, email, 'učitel'          FROM teachers
+UNION ALL
+SELECT name, email, 'uchazeč'         FROM applicants
+ORDER BY name;</pre></div>
+<p class="muted">Ilustrační – předpokládá sloupec <span class="code">email</span> ve všech tabulkách (např. <span class="code">applicants</span> z minulé kapitoly).</p>
+</div>
+<div class="panel">
+<span class="badge b-red">Porovnání dvou verzí dat</span>
+<div class="sqlwrap"><pre class="sql">-- co je v záloze a chybí v aktuální tabulce?
+SELECT * FROM students_backup
+EXCEPT
+SELECT * FROM students;
+
+-- a co přibylo nebo se změnilo?
+SELECT * FROM students
+EXCEPT
+SELECT * FROM students_backup;</pre></div>
+<p class="muted">Porovnává celé řádky – zachytí i změnu jediné hodnoty.</p>
+</div>
+</div>
+</section>
+
+<!-- 12 PITFALLS -->
+<section id="pitfalls">
+<div class="eyebrow">12 • NA CO POZOR</div><h2>Časté chyby</h2>
+<div class="grid2">
+<div class="card accent-red"><h3>Různý počet sloupců</h3><p><span class="code">ERROR 1222</span>. Doplň chybějící sloupec konstantou nebo <span class="code">NULL</span>: <span class="code">SELECT name, NULL FROM …</span>.</p></div>
+<div class="card accent-red"><h3>Sloupce v jiném pořadí</h3><p><span class="code">SELECT name, id … UNION SELECT id, name …</span> – databáze páruje podle pozice. Čísla a jména se promíchají do jednoho sloupce.</p></div>
+<div class="card accent-red"><h3>ORDER BY uprostřed</h3><p>ORDER BY patří až za poslední dotaz. Pro řazení jedné části použij závorky a LIMIT.</p></div>
+<div class="card accent-red"><h3>UNION „ztrácí“ řádky</h3><p>Shodné řádky se sloučí – i dva různí lidé se stejným jménem. Přidej rozlišující sloupec (id, role), nebo použij <span class="code">UNION ALL</span>.</p></div>
+<div class="card accent-yellow"><h3>Pořadí u EXCEPT</h3><p><span class="code">A EXCEPT B</span> ≠ <span class="code">B EXCEPT A</span>. Na první místo dej množinu, ze které „odečítáš“.</p></div>
+<div class="card accent-yellow"><h3>Priorita INTERSECT</h3><p>INTERSECT se vyhodnotí dřív než UNION/EXCEPT. Kombinuješ-li je, piš závorky.</p></div>
+<div class="card accent-yellow"><h3>Stará verze serveru</h3><p>MySQL před 8.0.31 INTERSECT ani EXCEPT nezná (syntaktická chyba). Použij <span class="code">IN</span> / <span class="code">NOT EXISTS</span>.</p></div>
+<div class="card accent-blue"><h3>UNION místo OR</h3><p>Dva SELECTy ze stejné tabulky spojené UNION jdou často napsat jedním dotazem s <span class="code">OR</span> nebo <span class="code">IN</span>.</p></div>
+</div>
+</section>
+
+<!-- 13 PRACTICE -->
+<section id="practice">
+<div class="eyebrow">13 • PROCVIČ SI</div><h2>Úlohy nad databází školy</h2>
+<p class="lead">Nejdřív zkus napsat dotaz sám, pak rozbal řešení. Řešení jsou ověřená na ukázkových datech.</p>
+<details><summary>1. Vypiš id všech žáků, kteří mají známku z MAT nebo z DAT (každého jednou).</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT student_id FROM grades WHERE subject_id = 1
+UNION
+SELECT student_id FROM grades WHERE subject_id = 3;
+
+-- nebo jedním dotazem:
+SELECT DISTINCT student_id FROM grades WHERE subject_id IN (1, 3);</pre></div>
+<p class="result-label">Výsledek: 1, 2, 3, 5</p></div></details>
+<details><summary>2. Žáci (id), kteří mají známku z DAT, ale ne z MAT.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT student_id FROM grades WHERE subject_id = 3
+EXCEPT
+SELECT student_id FROM grades WHERE subject_id = 1;</pre></div>
+<p class="result-label">Výsledek: 5 (Malý)</p></div></details>
+<details><summary>3. Příjmení, která se vyskytují mezi žáky i mezi učiteli.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT name FROM students
+INTERSECT
+SELECT name FROM teachers;</pre></div>
+<p class="result-label">Výsledek: Novák</p></div></details>
+<details><summary>4. Seznam všech osob s rolí (žák / učitel), seřazený podle jména. Novák musí být dvakrát.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT name, 'žák' AS role FROM students
+UNION
+SELECT name, 'učitel' FROM teachers
+ORDER BY name, role;</pre></div>
+<p class="result-label">Výsledek: 8 řádků</p></div></details>
+<details><summary>5. Které třídy nemají žádného žáka? Řeš pomocí EXCEPT a vysvětli, proč to funguje, i když má Malý class_id NULL.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT id FROM classes
+EXCEPT
+SELECT class_id FROM students;</pre></div>
+<p class="result-label">Výsledek: 3</p>
+<p class="muted">EXCEPT se ptá, zda hodnota 3 <em>je ve</em> druhé množině {1, 2, NULL}. Není – výsledek je jasný. NOT IN by porovnával <span class="code">3 &lt;&gt; NULL</span> a dostal UNKNOWN.</p></div></details>
+<details><summary>6. Sestava: počet známek z každého předmětu (kód) a na konci řádek „CELKEM“.</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT sub.code AS predmet, COUNT(g.id) AS pocet
+FROM subjects AS sub
+LEFT JOIN grades AS g ON g.subject_id = sub.id
+GROUP BY sub.id, sub.code
+UNION ALL
+SELECT 'CELKEM', COUNT(*) FROM grades;</pre></div>
+<p class="result-label">Výsledek: MAT 3, CJL 1, DAT 2, ANJ 0, CELKEM 6</p></div></details>
+<details><summary>7. Úlohu 2 přepiš bez EXCEPT (pro starší MySQL).</summary><div class="sol">
+<div class="sqlwrap"><pre class="sql">SELECT DISTINCT g.student_id
+FROM grades AS g
+WHERE g.subject_id = 3
+  AND NOT EXISTS (SELECT 1 FROM grades AS g2
+                  WHERE g2.student_id = g.student_id
+                    AND g2.subject_id = 1);</pre></div>
+<p class="result-label">Výsledek: 5</p></div></details>
+<details><summary>8. Co vrátí dotaz níže a proč? <span class="code">SELECT 1 UNION SELECT 2 INTERSECT SELECT 1</span></summary><div class="sol">
+<p>INTERSECT má přednost: <span class="code">{1} ∪ ({2} ∩ {1}) = {1} ∪ {} = {1}</span>. Výsledek je jeden řádek s hodnotou <strong>1</strong>. Se závorkami <span class="code">(SELECT 1 UNION SELECT 2) INTERSECT SELECT 1</span> by vyšlo také 1 – zkus vymyslet příklad, kdy se výsledky liší (třeba <span class="code">… INTERSECT SELECT 3</span>).</p></div></details>
+</section>
+
+<!-- 14 SUMMARY -->
+<section id="summary">
+<div class="eyebrow">14 • SHRNUTÍ</div><h2>Co si odnést</h2>
+<div class="grid2">
+<div class="card"><h3>① Pod sebe, ne vedle sebe</h3><p>Množinové operace skládají <strong>řádky</strong> dvou dotazů. JOIN přidává sloupce.</p></div>
+<div class="card"><h3>② Pravidla</h3><p>Stejný počet sloupců, slučitelné typy, párování podle pozice, názvy z prvního SELECTu.</p></div>
+<div class="card"><h3>③ UNION vs. UNION ALL</h3><p>UNION odstraní duplicity (celé řádky), UNION ALL ne a je rychlejší.</p></div>
+<div class="card"><h3>④ INTERSECT a EXCEPT</h3><p>Průnik a rozdíl. U EXCEPT záleží na pořadí. INTERSECT má vyšší prioritu.</p></div>
+<div class="card"><h3>⑤ NULL</h3><p>Dvě NULL jsou pro množinové operace „stejné“. EXCEPT proto nemá past jako NOT IN.</p></div>
+<div class="card"><h3>⑥ ORDER BY a LIMIT</h3><p>Na konci pro celý výsledek; pro jednotlivé části použij závorky.</p></div>
+</div>
+<div class="panel" style="margin-top:1.5rem">
+<p class="question">Než napíšeš množinovou operaci:</p>
+<div class="answer"><strong>1.</strong> Vrací oba dotazy stejné sloupce ve stejném pořadí? <strong>2.</strong> Chci duplicity (ALL), nebo ne? <strong>3.</strong> U EXCEPT: odečítám správným směrem? <strong>4.</strong> Nešlo by to jednodušeji přes <span class="code">OR</span> / <span class="code">EXISTS</span>?</div>
+</div>
+</section>
+
+<footer>VOŠ, SPŠ a SOŠ Varnsdorf • Výukový materiál — SQL – množinové operace (UNION, INTERSECT, EXCEPT) • Navazuje na prezentaci „SQL – regulární výrazy (REGEXP / RLIKE)“.</footer>
+</main>
+<script>
+// navigace
+const links=[...document.querySelectorAll('nav a')], sections=[...document.querySelectorAll('main section[id]')];
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-25% 0px -65% 0px'});
+sections.forEach(s=>obs.observe(s));
+links.forEach(a=>a.addEventListener('click',()=>{if(innerWidth<=991)document.querySelector('aside').style.display='none'}));
+
+// zvýraznění SQL
+const KW=/\b(SELECT|FROM|WHERE|GROUP|BY|HAVING|ORDER|LIMIT|AS|AND|OR|IN|NOT|NULL|IS|DISTINCT|DESC|ASC|JOIN|INNER|LEFT|RIGHT|OUTER|FULL|ON|UNION|INTERSECT|EXCEPT|ALL|EXISTS|CREATE|TABLE|INSERT|INTO|VALUES|PRIMARY|FOREIGN|REFERENCES|KEY|AUTO_INCREMENT|INT|VARCHAR|CHAR|TINYINT)\b/g;
+const FN=/\b(COUNT|SUM|AVG|MIN|MAX)(?=\s*\()/g;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function hl(raw){
+  return raw.split(/(--[^\n]*|'[^']*')/g).map(p=>{
+    if(p.startsWith('--'))return '<span class="c">'+esc(p)+'</span>';
+    if(p.startsWith("'"))return '<span class="s">'+esc(p)+'</span>';
+    return esc(p).replace(FN,'<span class="f">$1</span>').replace(KW,'<span class="k">$1</span>').replace(/\b(\d+)\b/g,'<span class="n">$1</span>');
+  }).join('');
+}
+function addCopy(pre,getText){
+  const b=document.createElement('button');b.className='copy';b.textContent='KOPÍROVAT';
+  b.onclick=()=>{navigator.clipboard.writeText(getText()).then(()=>{b.textContent='ZKOPÍROVÁNO';setTimeout(()=>b.textContent='KOPÍROVAT',1500)})};
+  pre.parentElement.appendChild(b);
+}
+document.querySelectorAll('pre.sql:not(#vSql)').forEach(pre=>{const raw=pre.textContent;pre.innerHTML=hl(raw);addCopy(pre,()=>raw);});
+
+// Vennův diagram
+const NAMES={1:'Novák',2:'Svobodová',3:'Dvořák',5:'Malý'};
+const A=[1,2,3], B=[1,5];
+const QA='SELECT student_id FROM grades WHERE subject_id = 1', QB='SELECT student_id FROM grades WHERE subject_id = 3';
+const OPS={
+ 'UNION':{regions:['a','ab','b'],rows:()=>[1,2,3,5],sql:`${QA}\nUNION\n${QB};`,cap:'Sjednocení: každý žák, který je aspoň v jedné množině – Novák jen jednou.'},
+ 'UNION ALL':{regions:['a','ab','b'],rows:()=>[1,2,3,1,5],sql:`${QA}\nUNION ALL\n${QB};`,cap:'Řádky obou dotazů pod sebou bez odstranění duplicit – Novák je tam dvakrát (jednou z každého dotazu).'},
+ 'INTERSECT':{regions:['ab'],rows:()=>[1],sql:`${QA}\nINTERSECT\n${QB};`,cap:'Průnik: jen žák, který má známku z MAT i z DAT.'},
+ 'A EXCEPT B':{regions:['a'],rows:()=>[2,3],sql:`${QA}\nEXCEPT\n${QB};`,cap:'Rozdíl A ∖ B: známka z MAT, ale ne z DAT.'},
+ 'B EXCEPT A':{regions:['b'],rows:()=>[5],sql:`${QB}\nEXCEPT\n${QA};`,cap:'Rozdíl B ∖ A: známka z DAT, ale ne z MAT. Opačné pořadí = jiný výsledek.'}
+};
+const vOps=document.getElementById('vOps');
+vOps.innerHTML=Object.keys(OPS).map(k=>`<button data-k="${k}">${k}</button>`).join('');
+vOps.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>vRender(b.dataset.k)));
+function vRender(k){
+  vOps.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  const o=OPS[k], on=r=>o.regions.includes(r);
+  const f='rgba(166,206,57,.5)';
+  let s=`<defs><clipPath id="vcA"><circle cx="195" cy="150" r="120"/></clipPath><mask id="vmA"><rect width="520" height="300" fill="#fff"/><circle cx="195" cy="150" r="120" fill="#000"/></mask><mask id="vmB"><rect width="520" height="300" fill="#fff"/><circle cx="325" cy="150" r="120" fill="#000"/></mask></defs>`;
+  if(on('a'))s+=`<circle cx="195" cy="150" r="120" fill="${f}" mask="url(#vmB)"/>`;
+  if(on('b'))s+=`<circle cx="325" cy="150" r="120" fill="${f}" mask="url(#vmA)"/>`;
+  if(on('ab'))s+=`<circle cx="325" cy="150" r="120" fill="${k==='UNION ALL'?'rgba(166,206,57,.85)':f}" clip-path="url(#vcA)"/>`;
+  s+=`<circle cx="195" cy="150" r="120" fill="none" stroke="#ffd400" stroke-width="2.5"/><circle cx="325" cy="150" r="120" fill="none" stroke="#41d7ff" stroke-width="2.5"/>`;
+  s+=`<text class="lbl" x="95" y="30">A • MAT</text><text class="lbl b" x="350" y="30">B • DAT</text>`;
+  const g=(r,body)=>`<g class="${on(r)?'':'dim'}">${body}</g>`;
+  s+=g('a',`<text class="nm" x="110" y="135">Svobodová</text><text class="nm" x="120" y="175">Dvořák</text>`);
+  s+=g('ab',`<text class="nm" x="232" y="155">Novák${k==='UNION ALL'?' ×2':''}</text>`);
+  s+=g('b',`<text class="nm" x="355" y="155">Malý</text>`);
+  document.getElementById('vSvg').innerHTML=s;
+  document.getElementById('vSql').innerHTML=hl(o.sql);
+  const rows=o.rows();
+  document.getElementById('vRes').innerHTML='<tr><th>student_id</th><th>(jméno)</th></tr>'+rows.map(id=>`<tr class="${A.includes(id)&&B.includes(id)?'rab':A.includes(id)?'ra':'rb'}"><td class="num">${id}</td><td class="muted">${NAMES[id]}</td></tr>`).join('');
+  document.getElementById('vCount').innerHTML=`<span class="count">${rows.length} ${rows.length===1?'řádek':rows.length<5?'řádky':'řádků'}</span>`;
+  document.getElementById('vCap').textContent=o.cap;
+}
+vRender('UNION');
+addCopy(document.getElementById('vSql'),()=>document.getElementById('vSql').textContent);
+</script>
+
+</body>
+</html>
