@@ -35,6 +35,24 @@ window.ROCNIKY = [
         "soubor": "2r/5_databaze_V_er_diagram_vzorovy_priklad.html",
         "nazev": "E-R diagram — vzorový příklad LIBRARY",
         "popis": "Vzorový příklad: konceptuální návrh databáze výpůjček knih v knihovně (kniha, autor, čtenář, výpůjčka) jako E-R diagram ve čtyřech krocích – entitní typy, vztahové typy s rozkladem vazby M:N, atributy s datovými typy a integritní omezení."
+      },
+      {
+        "cislo": 6,
+        "soubor": "2r/6_databaze_VI_relacni_model_dat.html",
+        "nazev": "Relační model dat",
+        "popis": "Výuková prezentace o relačním modelu dat: relace a tabulka, schéma relace, atribut, doména, n-tice (záznam), údaj, stupeň a kardinalita, vlastnosti relace, NULL, klíče (kandidátní, primární, cizí), integritní pravidla, zápis relačního schématu a převod E-R diagramu na tabulky na příkladu LIBRARY."
+      },
+      {
+        "cislo": 7,
+        "soubor": "2r/7_databaze_VII_normalizace.html",
+        "nazev": "Normalizace databáze a normální formy",
+        "popis": "Výuková prezentace o normalizaci relační databáze: redundance a anomálie (vložení, aktualizace, odstranění), funkční závislost, normální formy 1NF, 2NF, 3NF a BCNF krok za krokem na příkladu objednávek e-shopu, zmínka o 4NF a 5NF, kdy denormalizovat, interaktivní kvíz a úkol."
+      },
+      {
+        "cislo": 8,
+        "soubor": "2r/8_databaze_VIII_navrh_a_implementace.html",
+        "nazev": "Od návrhu k databázi na serveru",
+        "popis": "Výuková prezentace: celý postup návrhu a implementace relační databáze od analýzy požadavků přes konceptuální, logický a fyzický model až po databázi na DB serveru – MySQL Workbench (EER model, Forward Engineer, CREATE skript), úprava skriptu ve VS Code s rozšířením MySQL, XAMPP a phpMyAdmin, testovací data, ověření integritních omezení a časté chyby na příkladu LIBRARY."
       }
     ]
   },

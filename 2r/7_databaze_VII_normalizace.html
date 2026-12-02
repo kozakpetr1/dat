@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Normalizace databáze a normální formy</title>
+<meta name="description" content="Výuková prezentace o normalizaci relační databáze: redundance a anomálie (vložení, aktualizace, odstranění), funkční závislost, normální formy 1NF, 2NF, 3NF a BCNF krok za krokem na příkladu objednávek e-shopu, zmínka o 4NF a 5NF, kdy denormalizovat, interaktivní kvíz a úkol.">
+<style>
+:root{
+  --bg:#062b35;--bg2:#08495a;--panel:rgba(2,22,28,.58);--panel2:rgba(3,31,39,.82);
+  --text:#f7fbfc;--muted:rgba(247,251,252,.68);--cyan:#49dfff;--yellow:#ffd447;
+  --green:#a8d65c;--purple:#c99aff;--red:#ff7d7d;--sidebar:285px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Arial,Helvetica,sans-serif;color:var(--text);background:linear-gradient(160deg,var(--bg),var(--bg2)) fixed;line-height:1.62}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:
+radial-gradient(circle at 78% 5%,rgba(73,223,255,.12),transparent 28%),
+radial-gradient(circle at 15% 72%,rgba(168,214,92,.08),transparent 26%)}
+aside{position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:28px 22px;background:rgba(1,16,21,.82);backdrop-filter:blur(16px);z-index:10;overflow-y:auto}
+main{margin-left:var(--sidebar);max-width:1320px;padding:42px 48px 70px}
+.logo{display:flex;align-items:center;gap:13px;text-decoration:none;color:#fff;margin-bottom:30px}
+.logo svg{width:48px;height:42px}.logo b{font-size:13px;line-height:1.25;letter-spacing:.04em}.logo span{color:var(--cyan)}
+.nav-title{font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:700;margin-bottom:13px}
+nav ul{list-style:none}nav li{margin-bottom:2px}
+nav a{display:flex;gap:10px;align-items:center;text-decoration:none;color:rgba(255,255,255,.67);padding:6px 10px;border-left:3px solid transparent;font-size:13px;font-weight:700}
+nav a:hover,nav a.active{color:#fff;background:rgba(73,223,255,.09);border-left-color:var(--cyan)}
+nav a .ic{width:18px;text-align:center;flex:none}
+.side-note{margin-top:22px;color:rgba(255,255,255,.42);font-size:11px}
+section{scroll-margin-top:25px;margin-bottom:82px}
+.hero{min-height:76vh;display:flex;align-items:center}.hero-inner{max-width:1000px}
+.eyebrow{color:var(--cyan);font-size:12px;text-transform:uppercase;letter-spacing:.16em;font-weight:800}
+h1{font-size:clamp(42px,6vw,78px);line-height:1.02;letter-spacing:-.045em;margin:9px 0 22px}
+h1 em{font-style:normal;color:var(--yellow)}
+h2{font-size:clamp(30px,4vw,46px);line-height:1.12;letter-spacing:-.03em;margin:6px 0 18px}
+h3{font-size:21px;line-height:1.25;margin-bottom:9px}
+h4{font-size:16px;margin-bottom:6px}
+p{margin-bottom:14px}.lead{font-size:20px;line-height:1.7;font-weight:300;max-width:980px}
+.muted{color:var(--muted)}strong{font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:25px}.chip{padding:7px 12px;background:rgba(255,255,255,.07);font-size:12px;font-weight:700}
+.panel{background:var(--panel);backdrop-filter:blur(10px);padding:27px;box-shadow:0 14px 38px rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.05)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:rgba(1,20,26,.42);padding:20px;border-top:3px solid var(--cyan);height:100%}
+.card.yellow{border-color:var(--yellow)}.card.green{border-color:var(--green)}.card.purple{border-color:var(--purple)}.card.red{border-color:var(--red)}
+.callout{margin-top:20px;padding:15px 18px;border-left:4px solid var(--cyan);background:rgba(73,223,255,.065)}
+.callout.yellow{border-color:var(--yellow);background:rgba(255,212,71,.07)}
+.callout.green{border-color:var(--green);background:rgba(168,214,92,.07)}
+.callout.purple{border-color:var(--purple);background:rgba(201,154,255,.07)}
+.callout.red{border-color:var(--red);background:rgba(255,125,125,.07)}
+.badge{display:inline-block;font-size:10px;text-transform:uppercase;letter-spacing:.09em;font-weight:800;padding:4px 7px;margin-bottom:8px;background:rgba(73,223,255,.12);color:var(--cyan)}
+.badge.yellow{color:var(--yellow);background:rgba(255,212,71,.12)}.badge.green{color:var(--green);background:rgba(168,214,92,.12)}.badge.purple{color:var(--purple);background:rgba(201,154,255,.12)}.badge.red{color:var(--red);background:rgba(255,125,125,.12)}
+ul{list-style:none;margin:8px 0}li{position:relative;padding:5px 0 5px 22px}li:before{content:"";position:absolute;left:2px;top:14px;width:8px;height:8px;background:var(--yellow);clip-path:polygon(0 0,100% 50%,0 100%,22% 50%)}
+nav li{padding:0}nav li:before{display:none}
+code,.code{font-family:Consolas,monospace;color:#ffe98d;background:rgba(0,0,0,.25);padding:2px 5px}
+.flow{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr 40px 1fr;align-items:center;gap:5px;margin:25px 0}.flowbox{text-align:center;padding:15px 8px;background:rgba(0,15,20,.56);border-top:3px solid var(--cyan);font-weight:800}.flowbox small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:4px}.flowbox.on{background:rgba(73,223,255,.16);border-top-color:var(--yellow)}.arrow{text-align:center;color:var(--yellow);font-size:25px}
+.step-list{display:grid;gap:14px}.step{display:grid;grid-template-columns:54px 1fr;gap:16px;align-items:start}.num{width:45px;height:45px;display:grid;place-items:center;background:var(--cyan);color:#03303a;font-weight:900;font-size:19px}
+.minmax{font-family:Consolas,monospace;color:var(--green);font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:rgba(0,15,20,.78);color:var(--cyan);text-align:left;text-transform:uppercase;letter-spacing:.08em;font-size:11px;padding:12px}td{padding:12px;background:rgba(255,255,255,.025);vertical-align:top;border-bottom:1px solid rgba(255,255,255,.06)}
+td.num-col{font-family:Consolas,monospace;white-space:nowrap}
+.table-wrap{overflow-x:auto}
+footer{padding:24px 0;color:var(--muted);font-size:11px;border-top:1px solid rgba(255,255,255,.08)}
+/* ER diagramy */
+.diagram{overflow-x:auto;margin:18px 0;border:1px solid rgba(255,255,255,.07)}
+.diagram svg{display:block;width:100%;height:auto;min-width:720px}
+.erd text{font-family:Arial,Helvetica,sans-serif}.erd .mono{font-family:Consolas,monospace}
+.grid2>*,.grid3>*,.grid4>*{min-width:0}
+.diagram-cap{font-size:13px;color:var(--muted);margin-top:-8px;margin-bottom:14px}
+/* kód */
+pre{font-family:Consolas,monospace;background:rgba(0,0,0,.34);padding:16px 18px;overflow:auto;font-size:13.5px;line-height:1.55;color:#e8f6f9;border-left:3px solid var(--cyan);margin:12px 0}
+pre.bad{border-left-color:var(--red)}pre.good{border-left-color:var(--green)}
+pre .k{color:var(--cyan);font-weight:700}pre .c{color:rgba(247,251,252,.48)}pre .s{color:var(--green)}pre .e{color:var(--red)}pre .n{color:var(--yellow)}pre .ok{color:var(--green)}
+.flag{display:inline-block;font-family:Consolas,monospace;font-weight:800;font-size:12px;padding:2px 7px;margin:1px 2px 1px 0;background:rgba(255,255,255,.07)}
+.f-pk{color:var(--yellow)}.f-fk{color:var(--cyan)}.f-nn{color:var(--green)}.f-uq{color:var(--purple)}.f-un{color:var(--cyan)}.f-ai{color:var(--cyan)}.f-zf{color:var(--cyan)}.f-chk{color:var(--red)}
+.sym{font-family:Consolas,monospace;font-weight:900;color:var(--yellow);font-size:18px;letter-spacing:.06em}
+.yes{color:var(--green);font-weight:800}.no{color:var(--red);font-weight:800}.half{color:var(--yellow);font-weight:800}
+details{margin-top:14px;background:rgba(0,15,20,.45);padding:14px 18px;border-left:3px solid var(--yellow)}
+summary{cursor:pointer;font-weight:800;color:var(--yellow)}
+details[open] summary{margin-bottom:10px}
+.prop{background:rgba(1,20,26,.42);padding:22px;border-top:3px solid var(--cyan);margin-bottom:18px}
+.prop h3{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.prop h3 .flag{font-size:13px}
+.prop .grid2{gap:14px}
+.mobile{display:none}
+@media(max-width:1000px){
+ aside{display:none}.mobile{display:flex;position:sticky;top:0;z-index:20;background:rgba(1,16,21,.94);padding:12px 15px;justify-content:space-between;align-items:center}.mobile .logo{margin:0}.mobile button{background:none;border:0;color:#fff;font-size:25px}
+ main{margin:0;padding:25px 15px 55px}.grid2,.grid3,.grid4{grid-template-columns:1fr}.flow{grid-template-columns:1fr;gap:7px}.arrow{transform:rotate(90deg)}.panel{padding:18px}.hero{min-height:72vh}.table-wrap table{min-width:700px}
+ .lead{font-size:18px}
+}
+.data td,.data th{padding:8px 10px;font-size:13px;white-space:nowrap}
+.data th{text-transform:none;letter-spacing:0;font-size:12px}
+.data th.pk{color:var(--yellow);text-decoration:underline}
+.data th.fk{color:var(--cyan);font-style:italic}
+.data caption{caption-side:top;text-align:left;padding:0 0 7px;color:var(--yellow);font-weight:800;font-size:15px;font-family:Consolas,monospace}
+.dup{background:rgba(255,125,125,.16)!important;color:#ffd0d0}
+.hl{background:rgba(255,212,71,.16)!important}
+.multi{background:rgba(201,154,255,.18)!important}
+.nf-tag{display:inline-block;font-family:Consolas,monospace;font-weight:900;font-size:13px;padding:3px 9px;background:var(--cyan);color:#03303a;margin-right:6px}
+.nf-tag.y{background:var(--yellow)}.nf-tag.g{background:var(--green)}.nf-tag.p{background:var(--purple)}.nf-tag.r{background:var(--red)}
+.fd{font-family:Consolas,monospace;font-size:14.5px;padding:8px 12px;background:rgba(0,0,0,.28);margin:5px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:baseline}
+.fd b{color:var(--yellow)}.fd .arr{color:var(--cyan);font-weight:900}.fd .note{font-family:Arial;font-size:12.5px;color:var(--muted)}
+.fd.bad{border-left:3px solid var(--red)}.fd.ok{border-left:3px solid var(--green)}
+.tables-row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.tables-row>.table-wrap{flex:0 1 auto}
+.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:20px 0}
+.rung{padding:14px 10px;text-align:center;background:rgba(0,15,20,.56);border-top:3px solid var(--cyan);font-weight:800}
+.rung small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:4px}
+.rung:nth-child(2){border-color:var(--yellow)}.rung:nth-child(3){border-color:var(--green)}.rung:nth-child(4){border-color:var(--purple)}.rung:nth-child(5){border-color:var(--red)}
+/* kvíz */
+.quiz-q{background:rgba(1,20,26,.42);padding:18px 20px;margin-bottom:14px;border-left:3px solid var(--cyan)}
+.quiz-q .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.quiz-q button{font:inherit;font-size:13px;font-weight:800;padding:7px 13px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
+.quiz-q button.right{background:var(--green);color:#03303a;border-color:var(--green)}
+.quiz-q button.wrong{background:var(--red);color:#3a0303;border-color:var(--red)}
+.quiz-q .fb{margin-top:10px;display:none}.quiz-q.done .fb{display:block}
+.quiz-score{font-weight:800;color:var(--yellow);margin-top:6px}
+@media(max-width:1000px){.ladder{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+<div class="mobile">
+<a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd447"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffe98d"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#49dfff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c5ee"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#bfe083"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a8d65c"/></svg><b>NORMALIZACE<br><span>1NF · 2NF · 3NF</span></b></a><button onclick="document.querySelector('aside').style.display='block'" aria-label="Menu">☰</button>
+</div>
+
+<aside>
+<a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd447"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffe98d"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#49dfff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c5ee"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#bfe083"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a8d65c"/></svg><b>NORMALIZACE<br><span>1NF · 2NF · 3NF</span></b></a>
+<div class="nav-title">OBSAH</div>
+<nav><ul>
+<li><a class="active" href="#start"><span class="ic">⌂</span><span>Úvod</span></a></li>
+<li><a href="#problem"><span class="ic">⚠</span><span>Problém: tabulka z Excelu</span></a></li>
+<li><a href="#anomalies"><span class="ic">!</span><span>Anomálie</span></a></li>
+<li><a href="#fd"><span class="ic">→</span><span>Funkční závislost</span></a></li>
+<li><a href="#nf1"><span class="ic">1</span><span>1NF: atomické hodnoty</span></a></li>
+<li><a href="#nf2"><span class="ic">2</span><span>2NF: celý klíč</span></a></li>
+<li><a href="#nf3"><span class="ic">3</span><span>3NF: nic než klíč</span></a></li>
+<li><a href="#bcnf"><span class="ic">B</span><span>BCNF a vyšší formy</span></a></li>
+<li><a href="#result"><span class="ic">★</span><span>Výsledek a shrnutí</span></a></li>
+<li><a href="#denorm"><span class="ic">⇅</span><span>Kdy normalizaci porušit</span></a></li>
+<li><a href="#quiz"><span class="ic">?</span><span>Kvíz</span></a></li>
+<li><a href="#task"><span class="ic">✎</span><span>Úkol a otázky</span></a></li>
+</ul></nav>
+<div class="side-note">Databáze • 2. ročník<br>Kapitola 7 • Normalizace</div>
+</aside>
+
+<main>
+<!-- ================================================================ START -->
+<section id="start" class="hero">
+<div class="hero-inner">
+<div class="eyebrow">Databáze • logický návrh • normalizace</div>
+<h1>Každý údaj<br><em>jen na jednom místě.</em></h1>
+<p class="lead"><strong>Normalizace</strong> je postup, kterým tabulku plnou opakujících se údajů rozdělíme na několik menších tabulek tak, aby se nic neukládalo zbytečně dvakrát a aby se data nemohla „rozejít“. Pravidla, která přitom kontrolujeme, se jmenují <strong>normální formy</strong>.</p>
+<div class="chips"><span class="chip">redundance</span><span class="chip">anomálie</span><span class="chip">funkční závislost</span><span class="chip">1NF</span><span class="chip">2NF</span><span class="chip">3NF</span><span class="chip">BCNF</span><span class="chip">denormalizace</span></div>
+<div class="callout yellow"><strong>Celá normalizace v jedné větě</strong> (volně podle W. Kenta): každý neklíčový atribut musí záviset <strong>na klíči</strong> (1NF), <strong>na celém klíči</strong> (2NF) a <strong>na ničem jiném než na klíči</strong> (3NF).</div>
+</div>
+</section>
+
+<!-- ================================================================ PROBLEM -->
+<section id="problem">
+<div class="eyebrow">01 • VÝCHOZÍ STAV</div><h2>Problém: objednávky v jedné tabulce</h2>
+<p class="lead">Malý e-shop s počítačovým příslušenstvím vede objednávky v jediné tabulce v Excelu. Funguje to… dokud objednávek není víc. Tuhle tabulku budeme v celé kapitole postupně normalizovat.</p>
+<div class="panel">
+<div class="table-wrap"><table class="data">
+<caption>objednavky.xlsx</caption>
+<tr><th>order_no</th><th>order_date</th><th>customer_no</th><th>customer_name</th><th>customer_city</th><th>items</th></tr>
+<tr><td>1001</td><td>2026-11-03</td><td>Z01</td><td>Jana Nováková</td><td>Varnsdorf</td><td class="multi">P01 Myš 349 Kč ×2, P02 Klávesnice 690 Kč ×1</td></tr>
+<tr><td>1002</td><td>2026-11-04</td><td>Z02</td><td>Petr Svoboda</td><td>Rumburk</td><td class="multi">P03 Monitor 3 990 Kč ×1</td></tr>
+<tr><td>1003</td><td>2026-11-05</td><td>Z01</td><td>Jana Nováková</td><td>Varnsdorf</td><td class="multi">P01 Myš 349 Kč ×1, P04 USB kabel 99 Kč ×3</td></tr>
+<tr><td>1004</td><td>2026-11-07</td><td>Z03</td><td>Eva Malá</td><td>Děčín</td><td class="multi">P02 Klávesnice 690 Kč ×1, P04 USB kabel 99 Kč ×1, P01 Myš 349 Kč ×1</td></tr>
+</table></div>
+<p class="diagram-cap" style="margin-top:10px">Takzvaná <strong>nenormalizovaná</strong> tabulka (někdy se říká 0NF): sloupec <code>items</code> obsahuje celý seznam položek.</p>
+<div class="grid3">
+<div class="card red"><h4>Jak zjistím, kolik se prodalo myší?</h4><p>Musím ručně (nebo složitým rozdělováním textu) projít každou buňku <code>items</code>. Databáze s tím neumí rozumně pracovat.</p></div>
+<div class="card red"><h4>Co když zdražíme myš?</h4><p>Cena „349 Kč“ je zapsaná v mnoha buňkách. Které z nich přepsat? A mají se přepsat i staré objednávky?</p></div>
+<div class="card red"><h4>Co když se Jana přestěhuje?</h4><p>„Varnsdorf“ je u Jany v každé objednávce. Když jednu opravíme a druhou zapomeneme, kde vlastně Jana bydlí?</p></div>
+</div>
+</div>
+</section>
+
+<!-- ================================================================ ANOMALIES -->
+<section id="anomalies">
+<div class="eyebrow">02 • PROČ NORMALIZOVAT</div><h2>Redundance plodí anomálie</h2>
+<p class="lead"><strong>Redundance</strong> = tentýž údaj je uložený vícekrát. Sama o sobě „jen“ plýtvá místem; horší jsou <strong>anomálie</strong> — situace, kdy změna dat vede k nesmyslu nebo není vůbec možná.</p>
+<div class="panel">
+<p>Představ si tabulku, kde už je každá položka na samostatném řádku (k ní se za chvíli dostaneme). Opakující se údaje jsou zvýrazněné:</p>
+<div class="table-wrap"><table class="data">
+<tr><th>order_no</th><th>product_code</th><th>order_date</th><th>customer_no</th><th>customer_name</th><th>customer_city</th><th>product_name</th><th>unit_price</th><th>quantity</th></tr>
+<tr><td>1001</td><td>P01</td><td>2026-11-03</td><td>Z01</td><td class="dup">Jana Nováková</td><td class="dup">Varnsdorf</td><td class="dup">Myš</td><td class="dup">349</td><td>2</td></tr>
+<tr><td>1001</td><td>P02</td><td>2026-11-03</td><td>Z01</td><td class="dup">Jana Nováková</td><td class="dup">Varnsdorf</td><td>Klávesnice</td><td>690</td><td>1</td></tr>
+<tr><td>1003</td><td>P01</td><td>2026-11-05</td><td>Z01</td><td class="dup">Jana Nováková</td><td class="dup">Varnsdorf</td><td class="dup">Myš</td><td class="dup">349</td><td>1</td></tr>
+<tr><td>1004</td><td>P01</td><td>2026-11-07</td><td>Z03</td><td>Eva Malá</td><td>Děčín</td><td class="dup">Myš</td><td class="dup">349</td><td>1</td></tr>
+</table></div>
+</div>
+<div class="grid3" style="margin-top:20px">
+<div class="card red"><span class="badge red">Anomálie aktualizace</span><h4>Update anomaly</h4><p>Jana se přestěhuje do Rumburka. Musíme změnit <strong>všechny</strong> její řádky. Když jeden vynecháme, databáze tvrdí dvě různé věci zároveň — data jsou <strong>nekonzistentní</strong>.</p></div>
+<div class="card yellow"><span class="badge yellow">Anomálie vložení</span><h4>Insert anomaly</h4><p>Chceme do nabídky přidat nový produkt <em>P05 Sluchátka</em>. Nejde to, dokud si je <strong>někdo neobjedná</strong> — produkt nemá kam „sednout“ bez čísla objednávky. Stejně tak nového zákazníka bez objednávky.</p></div>
+<div class="card purple"><span class="badge purple">Anomálie odstranění</span><h4>Delete anomaly</h4><p>Eva Malá stornuje objednávku 1004 a my ji smažeme. Spolu s ní <strong>zmizí i informace</strong>, že Eva existuje a že bydlí v Děčíně. Smazali jsme víc, než jsme chtěli.</p></div>
+</div>
+<div class="callout green"><strong>Cíl normalizace:</strong> rozdělit data tak, aby každý fakt („Jana bydlí ve Varnsdorfu“, „myš stojí 349 Kč“) byl uložen <strong>právě jednou</strong>. Rozdělení musí být <strong>bezeztrátové</strong>: pomocí <code>JOIN</code> musí jít původní tabulku kdykoli přesně poskládat zpět.</div>
+</section>
+
+<!-- ================================================================ FD -->
+<section id="fd">
+<div class="eyebrow">03 • KLÍČOVÝ POJEM</div><h2>Funkční závislost: „když znám A, znám i B“</h2>
+<p class="lead">Atribut <strong>B</strong> je <strong>funkčně závislý</strong> na atributu <strong>A</strong> (píšeme <code>A → B</code>), pokud ke každé hodnotě A existuje <strong>právě jedna</strong> hodnota B. Řečeno lidsky: když znám A, mohu B s jistotou dohledat.</p>
+<div class="panel">
+<div class="grid2">
+<div>
+<h3>Platí</h3>
+<div class="fd ok"><b>customer_no</b><span class="arr">→</span>customer_name<span class="note">zákazník Z01 má jen jedno jméno</span></div>
+<div class="fd ok"><b>product_code</b><span class="arr">→</span>product_name, unit_price<span class="note">produkt P01 je vždy Myš za 349 Kč</span></div>
+<div class="fd ok"><b>order_no</b><span class="arr">→</span>order_date, customer_no<span class="note">objednávka má jedno datum a jednoho zákazníka</span></div>
+<div class="fd ok"><b>(order_no, product_code)</b><span class="arr">→</span>quantity<span class="note">kolik kusů daného zboží je v dané objednávce</span></div>
+</div>
+<div>
+<h3>Neplatí</h3>
+<div class="fd bad"><b>customer_name</b><span class="arr">↛</span>customer_no<span class="note">dvě Jany Novákové mohou mít různá čísla</span></div>
+<div class="fd bad"><b>order_no</b><span class="arr">↛</span>product_code<span class="note">objednávka má více produktů</span></div>
+<div class="fd bad"><b>product_code</b><span class="arr">↛</span>quantity<span class="note">v každé objednávce jiný počet kusů</span></div>
+<div class="fd bad"><b>customer_city</b><span class="arr">↛</span>customer_no<span class="note">ve Varnsdorfu bydlí víc zákazníků</span></div>
+</div>
+</div>
+</div>
+<div class="grid3" style="margin-top:20px">
+<div class="card"><h4>Levá strana = determinant</h4><p>Atribut vlevo od šipky „určuje“ ty vpravo. Klíč relace je determinantem <strong>všech</strong> ostatních atributů — to je vlastně definice klíče.</p></div>
+<div class="card yellow"><h4>Závislosti plynou z reality</h4><p>Funkční závislost <strong>nezjistíš z několika řádků dat</strong>, ale ze zadání a ze znalosti světa. Že v datech zatím nejsou dvě Jany, neznamená, že jméno určuje zákazníka.</p></div>
+<div class="card green"><h4>Normalizace = hledání závislostí</h4><p>Nejdřív si vypíšeme všechny závislosti. Pak kontrolujeme, jestli každý atribut závisí na <strong>klíči</strong> — a pokud ne, odneseme ho do jiné tabulky.</p></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Tři druhy závislosti, které nás budou zajímat</h3>
+<div class="table-wrap"><table>
+<tr><th>Druh</th><th>Co znamená</th><th>Příklad</th><th>Porušuje</th></tr>
+<tr><td><strong>úplná</strong></td><td>atribut závisí na <strong>celém</strong> klíči, ne na jeho části</td><td><code>(order_no, product_code) → quantity</code></td><td>— (to chceme)</td></tr>
+<tr><td><strong>částečná</strong></td><td>atribut závisí jen na <strong>části</strong> složeného klíče</td><td><code>product_code → product_name</code>, když klíč je <code>(order_no, product_code)</code></td><td><span class="nf-tag y">2NF</span></td></tr>
+<tr><td><strong>tranzitivní</strong></td><td>atribut závisí na klíči jen <strong>přes jiný neklíčový</strong> atribut</td><td><code>order_no → customer_no → customer_name</code></td><td><span class="nf-tag g">3NF</span></td></tr>
+</table></div>
+</div>
+</section>
+
+<!-- ================================================================ 1NF -->
+<section id="nf1">
+<div class="eyebrow">04 • PRVNÍ NORMÁLNÍ FORMA</div><h2><span class="nf-tag">1NF</span> Každá buňka = jedna hodnota</h2>
+<div class="ladder"><div class="rung" style="background:rgba(73,223,255,.16)">1NF<small>atomické hodnoty</small></div><div class="rung">2NF<small>celý klíč</small></div><div class="rung">3NF<small>nic než klíč</small></div><div class="rung">BCNF<small>každý determinant je klíč</small></div><div class="rung">4NF, 5NF<small>vícehodnotové závislosti</small></div></div>
+<div class="panel">
+<h3>Pravidlo</h3>
+<p>Relace je v <strong>1NF</strong>, jestliže</p>
+<ul>
+<li>všechny hodnoty jsou <strong>atomické</strong> (v buňce není seznam, složená hodnota ani vnořená tabulka),</li>
+<li>neobsahuje <strong>opakující se skupiny</strong> sloupců (<code>product1</code>, <code>product2</code>, <code>product3</code>…),</li>
+<li>má <strong>primární klíč</strong> — žádné dva řádky nejsou stejné.</li>
+</ul>
+</div>
+<div class="grid2" style="margin-top:20px">
+<div class="card red"><h4>Špatné řešení: více sloupců</h4><pre class="bad">items1 | qty1 | items2 | qty2 | items3 | qty3</pre><p>Kolik sloupců stačí? Tři? Co čtvrtá položka? Většina buněk zůstane prázdná a hledání „kde všude je P01“ musí prohledat tři sloupce. Opakující se skupina 1NF <strong>porušuje</strong>.</p></div>
+<div class="card green"><h4>Správné řešení: více řádků</h4><p>Každou položku objednávky dáme na <strong>samostatný řádek</strong> a údaje z textu rozdělíme do samostatných sloupců <code>product_code</code>, <code>product_name</code>, <code>unit_price</code>, <code>quantity</code>.</p><p>Klíčem je dvojice <code>(order_no, product_code)</code>.</p></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<div class="table-wrap"><table class="data">
+<caption>order_sheet — v 1NF</caption>
+<tr><th class="pk">order_no</th><th class="pk">product_code</th><th>order_date</th><th>customer_no</th><th>customer_name</th><th>customer_city</th><th>product_name</th><th>unit_price</th><th>quantity</th></tr>
+<tr><td>1001</td><td>P01</td><td>2026-11-03</td><td>Z01</td><td>Jana Nováková</td><td>Varnsdorf</td><td>Myš</td><td>349</td><td>2</td></tr>
+<tr><td>1001</td><td>P02</td><td>2026-11-03</td><td>Z01</td><td>Jana Nováková</td><td>Varnsdorf</td><td>Klávesnice</td><td>690</td><td>1</td></tr>
+<tr><td>1002</td><td>P03</td><td>2026-11-04</td><td>Z02</td><td>Petr Svoboda</td><td>Rumburk</td><td>Monitor</td><td>3990</td><td>1</td></tr>
+<tr><td>1003</td><td>P01</td><td>2026-11-05</td><td>Z01</td><td>Jana Nováková</td><td>Varnsdorf</td><td>Myš</td><td>349</td><td>1</td></tr>
+<tr><td>1003</td><td>P04</td><td>2026-11-05</td><td>Z01</td><td>Jana Nováková</td><td>Varnsdorf</td><td>USB kabel</td><td>99</td><td>3</td></tr>
+<tr><td>1004</td><td>P02</td><td>2026-11-07</td><td>Z03</td><td>Eva Malá</td><td>Děčín</td><td>Klávesnice</td><td>690</td><td>1</td></tr>
+<tr><td>1004</td><td>P04</td><td>2026-11-07</td><td>Z03</td><td>Eva Malá</td><td>Děčín</td><td>USB kabel</td><td>99</td><td>1</td></tr>
+<tr><td>1004</td><td>P01</td><td>2026-11-07</td><td>Z03</td><td>Eva Malá</td><td>Děčín</td><td>Myš</td><td>349</td><td>1</td></tr>
+</table></div>
+<p class="diagram-cap" style="margin-top:10px">Podtržené sloupce tvoří složený primární klíč. Teď už jde napsat <code>SELECT SUM(quantity) FROM order_sheet WHERE product_code = 'P01'</code>.</p>
+</div>
+<div class="callout yellow"><strong>Jsme v 1NF, ale ne v cíli.</strong> Tabulka je dokonce <em>delší</em> a redundance <em>vzrostla</em> — jméno Jany je tu čtyřikrát. Všechny tři anomálie z minulé části stále platí. To vyřeší až 2NF a 3NF.</div>
+<div class="callout"><strong>Atomicita podle potřeby:</strong> je <code>customer_name = 'Jana Nováková'</code> atomické? Pokud budeme řadit nebo hledat podle příjmení, ne — rozdělíme na <code>first_name</code> a <code>last_name</code>. Stejně adresa: <code>'Národní 12, 407 47 Varnsdorf'</code> rozdělíme na ulici, PSČ a obec. Co je „atomické“, závisí na tom, s čím budeme pracovat samostatně.</div>
+</section>
+
+<!-- ================================================================ 2NF -->
+<section id="nf2">
+<div class="eyebrow">05 • DRUHÁ NORMÁLNÍ FORMA</div><h2><span class="nf-tag y">2NF</span> Závislost na celém klíči</h2>
+<div class="ladder"><div class="rung">1NF<small>atomické hodnoty</small></div><div class="rung" style="background:rgba(255,212,71,.16)">2NF<small>celý klíč</small></div><div class="rung">3NF<small>nic než klíč</small></div><div class="rung">BCNF<small>každý determinant je klíč</small></div><div class="rung">4NF, 5NF<small>vícehodnotové závislosti</small></div></div>
+<div class="panel">
+<h3>Pravidlo</h3>
+<p>Relace je ve <strong>2NF</strong>, jestliže je v 1NF a každý <strong>neklíčový</strong> atribut závisí na <strong>celém</strong> primárním klíči — ne jen na jeho části (žádné <strong>částečné závislosti</strong>).</p>
+<div class="callout green" style="margin-top:6px"><strong>Rychlá zkratka:</strong> má-li tabulka <strong>jednoduchý</strong> (jednosloupcový) primární klíč a je v 1NF, je <strong>automaticky ve 2NF</strong>. Částečná závislost může vzniknout jen u <strong>složeného</strong> klíče.</div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Kontrola tabulky order_sheet (klíč = order_no + product_code)</h3>
+<div class="table-wrap"><table>
+<tr><th>Atribut</th><th>Závisí na…</th><th>Celý klíč?</th></tr>
+<tr><td><code>quantity</code></td><td><code>(order_no, product_code)</code> — počet kusů daného zboží v dané objednávce</td><td class="yes">ano ✓</td></tr>
+<tr><td><code>order_date</code></td><td>jen <code>order_no</code></td><td class="no">ne — částečná ✗</td></tr>
+<tr><td><code>customer_no</code>, <code>customer_name</code>, <code>customer_city</code></td><td>jen <code>order_no</code></td><td class="no">ne — částečná ✗</td></tr>
+<tr><td><code>product_name</code>, <code>unit_price</code></td><td>jen <code>product_code</code></td><td class="no">ne — částečná ✗</td></tr>
+</table></div>
+<h3 style="margin-top:20px">Postup: co závisí na části klíče, odnes do vlastní tabulky</h3>
+<p>Každá část klíče, na které něco závisí, se stane primárním klíčem nové tabulky a závislé atributy se přestěhují s ní. V původní tabulce zůstane klíč a atributy závislé na celém klíči.</p>
+<div class="tables-row">
+<div class="table-wrap"><table class="data">
+<caption>orders</caption>
+<tr><th class="pk">order_no</th><th>order_date</th><th>customer_no</th><th>customer_name</th><th>customer_city</th></tr>
+<tr><td>1001</td><td>2026-11-03</td><td>Z01</td><td class="hl">Jana Nováková</td><td class="hl">Varnsdorf</td></tr>
+<tr><td>1002</td><td>2026-11-04</td><td>Z02</td><td>Petr Svoboda</td><td>Rumburk</td></tr>
+<tr><td>1003</td><td>2026-11-05</td><td>Z01</td><td class="hl">Jana Nováková</td><td class="hl">Varnsdorf</td></tr>
+<tr><td>1004</td><td>2026-11-07</td><td>Z03</td><td>Eva Malá</td><td>Děčín</td></tr>
+</table></div>
+<div class="table-wrap"><table class="data">
+<caption>product</caption>
+<tr><th class="pk">product_code</th><th>product_name</th><th>unit_price</th></tr>
+<tr><td>P01</td><td>Myš</td><td>349</td></tr>
+<tr><td>P02</td><td>Klávesnice</td><td>690</td></tr>
+<tr><td>P03</td><td>Monitor</td><td>3990</td></tr>
+<tr><td>P04</td><td>USB kabel</td><td>99</td></tr>
+</table></div>
+<div class="table-wrap"><table class="data">
+<caption>order_item</caption>
+<tr><th class="pk fk">order_no</th><th class="pk fk">product_code</th><th>quantity</th></tr>
+<tr><td>1001</td><td>P01</td><td>2</td></tr>
+<tr><td>1001</td><td>P02</td><td>1</td></tr>
+<tr><td>1002</td><td>P03</td><td>1</td></tr>
+<tr><td>1003</td><td>P01</td><td>1</td></tr>
+<tr><td>1003</td><td>P04</td><td>3</td></tr>
+<tr><td>1004</td><td>P02</td><td>1</td></tr>
+<tr><td>1004</td><td>P04</td><td>1</td></tr>
+<tr><td>1004</td><td>P01</td><td>1</td></tr>
+</table></div>
+</div>
+</div>
+<div class="grid3" style="margin-top:20px">
+<div class="card green"><h4>Vyřešeno: produkty</h4><p>Cena myši je uložená <strong>jednou</strong>. Nový produkt P05 přidáme do <code>product</code>, i když ho ještě nikdo neobjednal — anomálie vložení zmizela.</p></div>
+<div class="card green"><h4>Bezeztrátovost</h4><p><code>order_item JOIN orders JOIN product</code> vrátí přesně původní tabulku. Nic jsme neztratili, jen jsme údaje uložili chytřeji.</p></div>
+<div class="card yellow"><h4>Ještě ne hotovo</h4><p>V <code>orders</code> je Jana Nováková pořád dvakrát. Jméno a město nezávisí na objednávce, ale na <strong>zákazníkovi</strong>. Na řadě je 3NF.</p></div>
+</div>
+</section>
+
+<!-- ================================================================ 3NF -->
+<section id="nf3">
+<div class="eyebrow">06 • TŘETÍ NORMÁLNÍ FORMA</div><h2><span class="nf-tag g">3NF</span> Nic než klíč</h2>
+<div class="ladder"><div class="rung">1NF<small>atomické hodnoty</small></div><div class="rung">2NF<small>celý klíč</small></div><div class="rung" style="background:rgba(168,214,92,.16)">3NF<small>nic než klíč</small></div><div class="rung">BCNF<small>každý determinant je klíč</small></div><div class="rung">4NF, 5NF<small>vícehodnotové závislosti</small></div></div>
+<div class="panel">
+<h3>Pravidlo</h3>
+<p>Relace je ve <strong>3NF</strong>, jestliže je ve 2NF a žádný neklíčový atribut <strong>nezávisí na jiném neklíčovém atributu</strong> (žádné <strong>tranzitivní závislosti</strong>). Každý neklíčový atribut vypovídá přímo o tom, co identifikuje klíč — a o ničem jiném.</p>
+<div class="fd bad" style="margin-top:10px"><b>order_no</b><span class="arr">→</span><b>customer_no</b><span class="arr">→</span>customer_name, customer_city<span class="note">jméno a město závisí na objednávce jen „přes“ zákazníka</span></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Postup: tranzitivně závislé atributy odnes s jejich determinantem</h3>
+<p>Atribut uprostřed řetězu (<code>customer_no</code>) se stane primárním klíčem nové tabulky <code>customer</code>. Do ní se přestěhují atributy, které na něm závisí. V <code>orders</code> zůstane <code>customer_no</code> jako <strong>cizí klíč</strong>.</p>
+<div class="tables-row">
+<div class="table-wrap"><table class="data">
+<caption>customer</caption>
+<tr><th class="pk">customer_no</th><th>customer_name</th><th>customer_city</th></tr>
+<tr><td>Z01</td><td>Jana Nováková</td><td>Varnsdorf</td></tr>
+<tr><td>Z02</td><td>Petr Svoboda</td><td>Rumburk</td></tr>
+<tr><td>Z03</td><td>Eva Malá</td><td>Děčín</td></tr>
+</table></div>
+<div class="table-wrap"><table class="data">
+<caption>orders</caption>
+<tr><th class="pk">order_no</th><th>order_date</th><th class="fk">customer_no</th></tr>
+<tr><td>1001</td><td>2026-11-03</td><td>Z01</td></tr>
+<tr><td>1002</td><td>2026-11-04</td><td>Z02</td></tr>
+<tr><td>1003</td><td>2026-11-05</td><td>Z01</td></tr>
+<tr><td>1004</td><td>2026-11-07</td><td>Z03</td></tr>
+</table></div>
+</div>
+</div>
+<div class="grid3" style="margin-top:20px">
+<div class="card green"><h4>Anomálie aktualizace — pryč</h4><p>Jana se přestěhuje → změníme <strong>jednu</strong> buňku v <code>customer</code>. Všechny objednávky na ni odkazují přes <code>Z01</code>.</p></div>
+<div class="card green"><h4>Anomálie vložení — pryč</h4><p>Nového zákazníka zaregistrujeme do <code>customer</code>, i když ještě nic neobjednal.</p></div>
+<div class="card green"><h4>Anomálie odstranění — pryč</h4><p>Smažeme objednávku 1004 (a její položky) — Eva Malá v <code>customer</code> zůstane.</p></div>
+</div>
+<div class="callout yellow"><strong>A co PSČ → obec?</strong> Kdybychom u zákazníka evidovali <code>zip</code> i <code>city</code>, svádí to k závislosti <code>zip → city</code> a k další tabulce. V Česku ale <strong>jedno PSČ může patřit více obcím</strong>, takže taková závislost ve skutečnosti <strong>neplatí</strong> a rozdělení by bylo chybou. Pamatuj: závislosti se odvozují ze <strong>skutečnosti a zadání</strong>, ne z toho, jak data „vypadají“.</div>
+<div class="callout"><strong>Odvozené (vypočítané) hodnoty</strong> jsou zvláštní případ tranzitivní závislosti. Sloupec <code>line_total = quantity × unit_price</code> nebo <code>age</code> vedle <code>birth_date</code> do 3NF nepatří — vypočítáme je v dotazu: <code>SELECT quantity * unit_price AS line_total …</code></div>
+</section>
+
+<!-- ================================================================ BCNF -->
+<section id="bcnf">
+<div class="eyebrow">07 • PRO POKROČILÉ</div><h2><span class="nf-tag p">BCNF</span> a vyšší normální formy</h2>
+<p class="lead">V praxi se databáze navrhují obvykle do <strong>3NF</strong>. Pro úplnost: existují i přísnější formy, které řeší vzácnější situace.</p>
+<div class="panel">
+<h3>Boyce-Coddova normální forma (BCNF, „3,5NF“)</h3>
+<p>Relace je v <strong>BCNF</strong>, jestliže <strong>každý determinant je kandidátní klíč</strong>. Je to o něco přísnější verze 3NF — liší se jen v případech, kdy má tabulka více překrývajících se kandidátních klíčů.</p>
+<div class="grid2">
+<div>
+<div class="table-wrap"><table class="data">
+<caption>consultation</caption>
+<tr><th class="pk">student</th><th class="pk">subject</th><th>teacher</th></tr>
+<tr><td>Novák</td><td>Databáze</td><td>Horák</td></tr>
+<tr><td>Novák</td><td>Matematika</td><td>Malý</td></tr>
+<tr><td>Svoboda</td><td>Databáze</td><td>Horák</td></tr>
+<tr><td>Dvořák</td><td>Databáze</td><td>Bílá</td></tr>
+</table></div>
+</div>
+<div>
+<p><strong>Pravidla:</strong> student má z každého předmětu právě jednoho konzultanta; každý učitel konzultuje <strong>jen jeden</strong> předmět.</p>
+<div class="fd ok"><b>(student, subject)</b><span class="arr">→</span>teacher</div>
+<div class="fd bad"><b>teacher</b><span class="arr">→</span>subject<span class="note">teacher není klíč!</span></div>
+<p style="margin-top:8px">Tabulka je ve 3NF (<code>subject</code> je součástí klíče), ale ne v BCNF. Že Horák učí Databáze, je uloženo vícekrát. Řešení: <code>teacher_subject(<u>teacher</u>, subject)</code> a <code>consultation(<u>student</u>, <u>teacher</u>)</code>.</p>
+</div>
+</div>
+</div>
+<div class="grid2" style="margin-top:20px">
+<div class="card purple"><span class="badge purple">4NF</span><h4>Nezávislé vícehodnotové údaje</h4><p>Učitel má více <strong>předmětů</strong> a nezávisle na nich více <strong>jazyků</strong>. V jedné tabulce <code>(teacher, subject, language)</code> by musely být všechny kombinace. 4NF je rozdělí do dvou tabulek <code>teacher_subject</code> a <code>teacher_language</code>.</p></div>
+<div class="card red"><span class="badge red">5NF</span><h4>Rozklad na tři a více</h4><p>Řeší vzácné situace, kdy jde tabulku bezeztrátově rozložit jen na <strong>tři a více</strong> částí najednou. V běžné školní i firemní praxi se s ní téměř nesetkáš.</p></div>
+</div>
+<div class="callout green"><strong>Dobrá zpráva:</strong> když navrhneš databázi pečlivě přes E-R diagram (entita = jedna „věc“, M:N rozložené přes vazební entitu, žádné seznamy v atributech), vyjde ti většinou rovnou ve 3NF, často i v BCNF. Normalizace je pak hlavně <strong>kontrola</strong> návrhu.</div>
+</section>
+
+<!-- ================================================================ RESULT -->
+<section id="result">
+<div class="eyebrow">08 • VÝSLEDEK</div><h2>Z jedné tabulky čtyři</h2>
+<div class="panel">
+<div class="flow" style="grid-template-columns:1fr 40px 1fr 40px 1fr 40px 1fr"><div class="flowbox">0NF<small>1 tabulka, seznam v buňce</small></div><div class="arrow">→</div><div class="flowbox">1NF<small>1 tabulka, řádek = položka</small></div><div class="arrow">→</div><div class="flowbox">2NF<small>orders · product · order_item</small></div><div class="arrow">→</div><div class="flowbox on">3NF<small>+ customer</small></div></div>
+<div class="diagram"><svg viewBox="0 0 940 250" role="img" aria-label="Výsledné schéma e-shopu ve 3NF" xmlns="http://www.w3.org/2000/svg" style="min-width:740px"><rect width="940" height="250" fill="#04252e"/>
+<defs><marker id="ar7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#49dfff"/></marker></defs>
+<g font-family="Consolas,monospace" font-size="13">
+<rect x="20" y="40" width="190" height="104" fill="#062f3a" stroke="#a8d65c" stroke-width="2"/><rect x="20" y="40" width="190" height="28" fill="#a8d65c" fill-opacity=".2"/>
+<text x="115" y="59" text-anchor="middle" font-family="Arial" font-weight="800" font-size="15" fill="#f7fbfc">customer</text>
+<text x="32" y="90" fill="#ffd447" text-decoration="underline">customer_no</text><text x="32" y="112" fill="#f7fbfc">customer_name</text><text x="32" y="134" fill="#f7fbfc">customer_city</text>
+<rect x="265" y="40" width="190" height="104" fill="#062f3a" stroke="#ff7d7d" stroke-width="2"/><rect x="265" y="40" width="190" height="28" fill="#ff7d7d" fill-opacity=".2"/>
+<text x="360" y="59" text-anchor="middle" font-family="Arial" font-weight="800" font-size="15" fill="#f7fbfc">orders</text>
+<text x="277" y="90" fill="#ffd447" text-decoration="underline">order_no</text><text x="277" y="112" fill="#f7fbfc">order_date</text><text x="277" y="134" fill="#49dfff" font-style="italic">customer_no</text>
+<rect x="510" y="40" width="190" height="104" fill="#062f3a" stroke="#c99aff" stroke-width="2"/><rect x="510" y="40" width="190" height="28" fill="#c99aff" fill-opacity=".2"/>
+<text x="605" y="59" text-anchor="middle" font-family="Arial" font-weight="800" font-size="15" fill="#f7fbfc">order_item</text>
+<text x="522" y="90" fill="#49dfff" text-decoration="underline" font-style="italic">order_no</text><text x="522" y="112" fill="#49dfff" text-decoration="underline" font-style="italic">product_code</text><text x="522" y="134" fill="#f7fbfc">quantity</text>
+<rect x="755" y="40" width="165" height="104" fill="#062f3a" stroke="#ffd447" stroke-width="2"/><rect x="755" y="40" width="165" height="28" fill="#ffd447" fill-opacity=".2"/>
+<text x="837" y="59" text-anchor="middle" font-family="Arial" font-weight="800" font-size="15" fill="#f7fbfc">product</text>
+<text x="767" y="90" fill="#ffd447" text-decoration="underline">product_code</text><text x="767" y="112" fill="#f7fbfc">product_name</text><text x="767" y="134" fill="#f7fbfc">unit_price</text>
+</g>
+<g fill="none" stroke="#49dfff" stroke-width="2" marker-end="url(#ar7)">
+<path d="M265,130 L210,86"/><path d="M510,86 L455,86"/><path d="M700,108 L755,86"/>
+</g>
+<g font-family="Arial" font-size="13" fill="rgba(247,251,252,.75)">
+<text x="20" y="185">Každý fakt je uložen jednou:</text>
+<text x="20" y="207">• kdo je zákazník a kde bydlí → customer     • co je produkt a kolik stojí → product</text>
+<text x="20" y="229">• kdy a kdo objednal → orders     • co a kolik kusů je v objednávce → order_item</text>
+</g>
+</svg></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Přehled normálních forem</h3>
+<div class="table-wrap"><table>
+<tr><th>Forma</th><th>Podmínka (navíc k předchozí)</th><th>Typický problém</th><th>Řešení</th></tr>
+<tr><td><span class="nf-tag">1NF</span></td><td>atomické hodnoty, žádné opakující se skupiny, existuje klíč</td><td>seznam v buňce, sloupce <code>phone1, phone2</code></td><td>rozdělit hodnotu; opakování → řádky / nová tabulka</td></tr>
+<tr><td><span class="nf-tag y">2NF</span></td><td>žádná <strong>částečná</strong> závislost na složeném klíči</td><td>název produktu v tabulce položek</td><td>část klíče + závislé atributy → nová tabulka</td></tr>
+<tr><td><span class="nf-tag g">3NF</span></td><td>žádná <strong>tranzitivní</strong> závislost (neklíč → neklíč)</td><td>jméno zákazníka v objednávce</td><td>determinant + závislé atributy → nová tabulka, zůstane FK</td></tr>
+<tr><td><span class="nf-tag p">BCNF</span></td><td>každý determinant je kandidátní klíč</td><td>učitel → předmět, učitel není klíč</td><td>rozklad podle problematické závislosti</td></tr>
+</table></div>
+</div>
+<div class="callout green"><strong>Mnemotechnika:</strong> <em>„Klíč, celý klíč a nic než klíč — tak mi pomáhej Codd.“</em> 1NF = existuje klíč a hodnoty jsou atomické · 2NF = celý klíč · 3NF = nic než klíč.</div>
+</section>
+
+<!-- ================================================================ DENORM -->
+<section id="denorm">
+<div class="eyebrow">09 • PRAXE</div><h2>Kdy je „opakování“ správně</h2>
+<p class="lead">Normalizace není dogma. Někdy údaj vypadá jako redundance, ale ve skutečnosti je to <strong>jiný fakt</strong>. A někdy redundanci přidáme <strong>vědomě</strong> kvůli rychlosti.</p>
+<div class="grid2">
+<div class="card yellow"><span class="badge yellow">Pozor, past!</span><h4>Cena v době nákupu</h4><p>Když v <code>product</code> zdražíme myš na 399 Kč, změnila by se zpětně i cena ve <strong>všech starých objednávkách</strong> — a to je špatně, Jana zaplatila 349 Kč.</p><p>Řešení: do <code>order_item</code> přidáme <code>unit_price</code> (cena v okamžiku objednávky). <strong>Není to redundance</strong>: <code>product.unit_price</code> = aktuální ceníková cena, <code>order_item.unit_price</code> = cena, za kterou se skutečně prodalo. Závisí na celém klíči <code>(order_no, product_code)</code>, takže 2NF je splněna.</p></div>
+<div class="card purple"><span class="badge purple">Historie</span><h4>Adresa doručení</h4><p>Totéž platí pro doručovací adresu objednávky: adresa zákazníka se může změnit, ale objednávka byla doručena na <strong>tehdejší</strong> adresu. Proto <code>orders.delivery_address</code> není chyba 3NF.</p></div>
+<div class="card"><span class="badge">Denormalizace</span><h4>Vědomé porušení kvůli výkonu</h4><p>U velmi velkých databází a reportů se někdy záměrně ukládá např. <code>orders.total_price</code>, aby se nemusela pokaždé sčítat. Cena: <strong>musíme sami hlídat</strong>, aby se součet nerozešel s položkami (trigger, transakce).</p></div>
+<div class="card green"><span class="badge green">Pravidlo</span><h4>Nejdřív normalizuj, pak zvaž</h4><p>Vždy navrhni databázi nejdřív ve 3NF. Denormalizuj až tehdy, když máš <strong>změřený</strong> výkonový problém a víš, jak budeš konzistenci hlídat. Ve školních projektech denormalizaci nepotřebuješ.</p></div>
+</div>
+</section>
+
+<!-- ================================================================ QUIZ -->
+<section id="quiz">
+<div class="eyebrow">10 • KVÍZ</div><h2>Která normální forma je porušena?</h2>
+<p class="lead">U každé tabulky urči <strong>nejnižší</strong> porušenou normální formu. Primární klíč je podtržený. Předpokládej běžná pravidla z reality.</p>
+<div id="quizBox"></div>
+<div class="quiz-score" id="quizScore"></div>
+</section>
+
+<!-- ================================================================ TASK -->
+<section id="task">
+<div class="eyebrow">PROCVIČENÍ</div><h2>Úkol: znormalizuj evidenci knihovny</h2>
+<p class="lead">Knihovnice dřív vedla výpůjčky v jediné tabulce. Znormalizuj ji do 3NF. Pokud postupuješ správně, dojdeš ke stejnému návrhu jako v kapitole 5 (databáze <strong>library</strong>).</p>
+<div class="panel">
+<div class="table-wrap"><table class="data">
+<caption>vypujcky.xlsx</caption>
+<tr><th>loan_no</th><th>card_number</th><th>reader_name</th><th>reader_email</th><th>isbn</th><th>title</th><th>authors</th><th>loan_date</th><th>due_date</th><th>return_date</th></tr>
+<tr><td>1</td><td>00012345</td><td>Jana Nováková</td><td>jana@example.cz</td><td>978-80-242-8840-5</td><td>Krakatit</td><td class="multi">Karel Čapek</td><td>2026-11-02</td><td>2026-11-30</td><td>2026-11-20</td></tr>
+<tr><td>2</td><td>00012346</td><td>Petr Svoboda</td><td></td><td>978-80-7335-112-3</td><td>Ze života hmyzu</td><td class="multi">Karel Čapek, Josef Čapek</td><td>2026-11-15</td><td>2026-12-13</td><td></td></tr>
+<tr><td>3</td><td>00012345</td><td>Jana Nováková</td><td>jana@example.cz</td><td>978-80-242-8840-5</td><td>Krakatit</td><td class="multi">Karel Čapek</td><td>2026-11-25</td><td>2026-12-23</td><td></td></tr>
+</table></div>
+<div class="step-list" style="margin-top:20px">
+<div class="step"><div class="num">1</div><div><h4>Funkční závislosti</h4><p class="muted">Vypiš všechny závislosti. Co určuje <code>loan_no</code>? Co určuje <code>card_number</code>? Co <code>isbn</code>?</p></div></div>
+<div class="step"><div class="num">2</div><div><h4>1NF</h4><p class="muted">Který sloupec porušuje atomicitu? Jak ho rozdělíš? Co se stane s pořadím autorů?</p></div></div>
+<div class="step"><div class="num">3</div><div><h4>2NF a 3NF</h4><p class="muted">Najdi částečné a tranzitivní závislosti a rozlož tabulku. Zapiš výsledné relační schéma.</p></div></div>
+</div>
+<details>
+<summary>Zobrazit řešení</summary>
+<p><strong>Závislosti:</strong> <code>loan_no → card_number, isbn, loan_date, due_date, return_date</code> · <code>card_number → reader_name, reader_email</code> · <code>isbn → title</code> · <code>(isbn, author) → author_order</code>.</p>
+<p><strong>1NF:</strong> <code>authors</code> obsahuje seznam → rozdělit na samostatné řádky. Jméno autora rozdělíme na <code>first_name</code> a <code>last_name</code> a stejně tak jméno čtenáře. Pořadí autorů v seznamu bylo „skrytou“ informací — musíme ho uložit jako atribut <code>author_order</code>.</p>
+<p><strong>2NF:</strong> autoři závisí jen na knize (části klíče po rozdělení) → samostatná vazba kniha–autor <code>book_author</code>; autor jako entita s vlastním <code>id</code> (jméno není klíč).</p>
+<p><strong>3NF:</strong> <code>loan_no → card_number → reader_name</code> a <code>loan_no → isbn → title</code> jsou tranzitivní → tabulky <code>reader</code> a <code>book</code>; ve výpůjčce zůstanou cizí klíče.</p>
+<p><strong>Výsledek</strong> (s umělými klíči <code>id</code>, přirozené klíče jako <code>UNIQUE</code>):</p>
+<pre>author(<u>id</u>, first_name, last_name)
+book(<u>id</u>, isbn, title, publication_year)
+book_author(<u>book_id</u> → book, <u>author_id</u> → author, author_order)
+reader(<u>id</u>, card_number, first_name, last_name, email, registration_date)
+loan(<u>id</u>, reader_id → reader, book_id → book, loan_date, due_date, return_date)</pre>
+<p class="muted"><code>publication_year</code> a <code>registration_date</code> v tabulce z Excelu chybí — přidalo je až zadání v kapitole 5. Normalizace nové údaje nevymýšlí, jen správně rozmístí ty, které máme.</p>
+</details>
+</div>
+
+<div class="panel" style="margin-top:20px">
+<h3>Kontrolní otázky</h3>
+<details><summary>1. Co je cílem normalizace?</summary><p>Odstranit nadbytečné (redundantní) ukládání údajů a tím zabránit anomáliím vložení, aktualizace a odstranění. Každý fakt má být uložen právě jednou a rozklad musí být bezeztrátový.</p></details>
+<details><summary>2. Vysvětli tři anomálie na vlastním příkladu.</summary><p>Aktualizace: změna údaje se musí provést na více místech a hrozí nekonzistence. Vložení: nelze uložit fakt bez jiného, nesouvisejícího faktu (produkt bez objednávky). Odstranění: smazáním jednoho faktu přijdeme i o jiný (zrušená objednávka smaže zákazníka).</p></details>
+<details><summary>3. Co znamená zápis A → B?</summary><p>B je funkčně závislé na A: ke každé hodnotě A existuje právě jedna hodnota B. Když znám A, znám i B.</p></details>
+<details><summary>4. Proč je tabulka s jednoduchým primárním klíčem v 1NF automaticky ve 2NF?</summary><p>2NF zakazuje závislost na <em>části</em> klíče. Jednosloupcový klíč žádnou vlastní část nemá, takže částečná závislost nemůže vzniknout.</p></details>
+<details><summary>5. Jaký je rozdíl mezi částečnou a tranzitivní závislostí?</summary><p>Částečná: neklíčový atribut závisí jen na části složeného klíče (porušuje 2NF). Tranzitivní: neklíčový atribut závisí na jiném neklíčovém atributu, a na klíči tedy jen nepřímo (porušuje 3NF).</p></details>
+<details><summary>6. Je unit_price v order_item porušení normalizace?</summary><p>Není, pokud znamená cenu v okamžiku objednávky. Je to jiný fakt než aktuální ceníková cena v <code>product</code> a závisí na celém klíči položky.</p></details>
+<details><summary>7. Proč nemá smysl ukládat sloupec age vedle birth_date?</summary><p>Věk je odvozený z data narození a z dneška — mění se sám a uložená hodnota by brzy neplatila. Vypočítáme ho v dotazu (<code>TIMESTAMPDIFF(YEAR, birth_date, CURDATE())</code>).</p></details>
+</div>
+
+<div class="callout green" style="margin-top:22px"><strong>Shrnutí:</strong> redundance → anomálie · funkční závislost <code>A → B</code> · 1NF atomické hodnoty a klíč · 2NF žádná závislost na části klíče · 3NF žádná závislost neklíč → neklíč · rozklad musí být bezeztrátový · historické údaje (cena při nákupu) nejsou redundance.</div>
+</section>
+
+<footer>Výukový materiál • Databáze • 2. ročník • Kapitola 7 — Normalizace databáze a normální formy</footer>
+</main>
+<script>
+const links=[...document.querySelectorAll('nav a')], sections=[...document.querySelectorAll('main section[id]')];
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{
+ if(e.isIntersecting) links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id));
+}),{rootMargin:'-22% 0px -68% 0px'});
+sections.forEach(s=>obs.observe(s));
+links.forEach(a=>a.addEventListener('click',()=>{if(innerWidth<=1000)document.querySelector('aside').style.display='none'}));
+
+/* kvíz */
+const Q=[
+ {t:'pupil(<u>id</u>, first_name, last_name, phones)<br><span class="muted">phones = "777 123 456, 606 987 654"</span>',a:'1NF',e:'Sloupec <code>phones</code> obsahuje seznam hodnot — není atomický. Telefony patří do samostatné tabulky <code>pupil_phone(pupil_id, phone)</code>.'},
+ {t:'grade(<u>pupil_id</u>, <u>subject_id</u>, mark, subject_name)',a:'2NF',e:'<code>subject_name</code> závisí jen na <code>subject_id</code>, tedy na části složeného klíče — částečná závislost. Název předmětu patří do tabulky <code>subject</code>.'},
+ {t:'pupil(<u>id</u>, first_name, last_name, class_id, class_teacher)',a:'3NF',e:'<code>id → class_id → class_teacher</code>: třídní učitel závisí na třídě, ne na žákovi — tranzitivní závislost. Patří do tabulky <code>class</code>.'},
+ {t:'book_author(<u>book_id</u>, <u>author_id</u>, author_order)',a:'OK',e:'Pořadí autora závisí na celé dvojici kniha–autor. Tabulka je ve 3NF (i BCNF).'},
+ {t:'loan(<u>id</u>, reader_id, book_id, loan_date, book1, book2, book3)',a:'1NF',e:'Sloupce <code>book1</code>, <code>book2</code>, <code>book3</code> jsou opakující se skupina. Každá kniha výpůjčky má být samostatný řádek.'},
+ {t:'order_item(<u>order_no</u>, <u>product_code</u>, quantity, order_date)',a:'2NF',e:'<code>order_date</code> závisí jen na <code>order_no</code> — na části klíče. Patří do tabulky <code>orders</code>.'},
+ {t:'employee(<u>id</u>, name, birth_date, age)',a:'3NF',e:'<code>age</code> je odvozený z <code>birth_date</code> (a dnešního data), tedy závisí na neklíčovém atributu. Počítá se v dotazu.'},
+ {t:'reader(<u>id</u>, card_number, first_name, last_name, email)<br><span class="muted">card_number je UNIQUE</span>',a:'OK',e:'<code>card_number</code> je kandidátní klíč, takže závislost <code>card_number → …</code> 3NF neporušuje. Všechny atributy vypovídají o čtenáři.'}
+];
+const box=document.getElementById('quizBox'), score=document.getElementById('quizScore');
+let ok=0,done=0;
+Q.forEach((q,i)=>{
+ const d=document.createElement('div');d.className='quiz-q';
+ d.innerHTML='<div><strong>'+(i+1)+'.</strong> <code>'+q.t+'</code></div><div class="opts">'+['1NF','2NF','3NF','OK'].map(o=>'<button data-o="'+o+'">'+(o==='OK'?'vše v pořádku (3NF)':'porušuje '+o)+'</button>').join('')+'</div><div class="fb"></div>';
+ d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  if(d.classList.contains('done'))return;
+  d.classList.add('done');done++;
+  const right=b.dataset.o===q.a; if(right)ok++;
+  b.classList.add(right?'right':'wrong');
+  d.querySelector('[data-o="'+q.a+'"]').classList.add('right');
+  d.querySelector('.fb').innerHTML=(right?'<span class="yes">Správně.</span> ':'<span class="no">Ne tak docela.</span> ')+q.e;
+  score.textContent='Skóre: '+ok+' / '+done+(done===Q.length?(ok===Q.length?' — výborně!':' — projdi si vysvětlení u chyb.'):'');
+ }));
+ box.appendChild(d);
+});
+</script>
+</body>
+</html>

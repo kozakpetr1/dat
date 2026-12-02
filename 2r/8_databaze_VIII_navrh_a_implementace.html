@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Od návrhu k databázi na serveru</title>
+<meta name="description" content="Výuková prezentace: celý postup návrhu a implementace relační databáze od analýzy požadavků přes konceptuální, logický a fyzický model až po databázi na DB serveru – MySQL Workbench (EER model, Forward Engineer, CREATE skript), úprava skriptu ve VS Code s rozšířením MySQL, XAMPP a phpMyAdmin, testovací data, ověření integritních omezení a časté chyby na příkladu LIBRARY.">
+<style>
+:root{
+  --bg:#062b35;--bg2:#08495a;--panel:rgba(2,22,28,.58);--panel2:rgba(3,31,39,.82);
+  --text:#f7fbfc;--muted:rgba(247,251,252,.68);--cyan:#49dfff;--yellow:#ffd447;
+  --green:#a8d65c;--purple:#c99aff;--red:#ff7d7d;--sidebar:285px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Arial,Helvetica,sans-serif;color:var(--text);background:linear-gradient(160deg,var(--bg),var(--bg2)) fixed;line-height:1.62}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:
+radial-gradient(circle at 78% 5%,rgba(73,223,255,.12),transparent 28%),
+radial-gradient(circle at 15% 72%,rgba(168,214,92,.08),transparent 26%)}
+aside{position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:28px 22px;background:rgba(1,16,21,.82);backdrop-filter:blur(16px);z-index:10;overflow-y:auto}
+main{margin-left:var(--sidebar);max-width:1320px;padding:42px 48px 70px}
+.logo{display:flex;align-items:center;gap:13px;text-decoration:none;color:#fff;margin-bottom:30px}
+.logo svg{width:48px;height:42px}.logo b{font-size:13px;line-height:1.25;letter-spacing:.04em}.logo span{color:var(--cyan)}
+.nav-title{font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:700;margin-bottom:13px}
+nav ul{list-style:none}nav li{margin-bottom:2px}
+nav a{display:flex;gap:10px;align-items:center;text-decoration:none;color:rgba(255,255,255,.67);padding:6px 10px;border-left:3px solid transparent;font-size:13px;font-weight:700}
+nav a:hover,nav a.active{color:#fff;background:rgba(73,223,255,.09);border-left-color:var(--cyan)}
+nav a .ic{width:18px;text-align:center;flex:none}
+.side-note{margin-top:22px;color:rgba(255,255,255,.42);font-size:11px}
+section{scroll-margin-top:25px;margin-bottom:82px}
+.hero{min-height:76vh;display:flex;align-items:center}.hero-inner{max-width:1000px}
+.eyebrow{color:var(--cyan);font-size:12px;text-transform:uppercase;letter-spacing:.16em;font-weight:800}
+h1{font-size:clamp(42px,6vw,78px);line-height:1.02;letter-spacing:-.045em;margin:9px 0 22px}
+h1 em{font-style:normal;color:var(--yellow)}
+h2{font-size:clamp(30px,4vw,46px);line-height:1.12;letter-spacing:-.03em;margin:6px 0 18px}
+h3{font-size:21px;line-height:1.25;margin-bottom:9px}
+h4{font-size:16px;margin-bottom:6px}
+p{margin-bottom:14px}.lead{font-size:20px;line-height:1.7;font-weight:300;max-width:980px}
+.muted{color:var(--muted)}strong{font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:25px}.chip{padding:7px 12px;background:rgba(255,255,255,.07);font-size:12px;font-weight:700}
+.panel{background:var(--panel);backdrop-filter:blur(10px);padding:27px;box-shadow:0 14px 38px rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.05)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:rgba(1,20,26,.42);padding:20px;border-top:3px solid var(--cyan);height:100%}
+.card.yellow{border-color:var(--yellow)}.card.green{border-color:var(--green)}.card.purple{border-color:var(--purple)}.card.red{border-color:var(--red)}
+.callout{margin-top:20px;padding:15px 18px;border-left:4px solid var(--cyan);background:rgba(73,223,255,.065)}
+.callout.yellow{border-color:var(--yellow);background:rgba(255,212,71,.07)}
+.callout.green{border-color:var(--green);background:rgba(168,214,92,.07)}
+.callout.purple{border-color:var(--purple);background:rgba(201,154,255,.07)}
+.callout.red{border-color:var(--red);background:rgba(255,125,125,.07)}
+.badge{display:inline-block;font-size:10px;text-transform:uppercase;letter-spacing:.09em;font-weight:800;padding:4px 7px;margin-bottom:8px;background:rgba(73,223,255,.12);color:var(--cyan)}
+.badge.yellow{color:var(--yellow);background:rgba(255,212,71,.12)}.badge.green{color:var(--green);background:rgba(168,214,92,.12)}.badge.purple{color:var(--purple);background:rgba(201,154,255,.12)}.badge.red{color:var(--red);background:rgba(255,125,125,.12)}
+ul{list-style:none;margin:8px 0}li{position:relative;padding:5px 0 5px 22px}li:before{content:"";position:absolute;left:2px;top:14px;width:8px;height:8px;background:var(--yellow);clip-path:polygon(0 0,100% 50%,0 100%,22% 50%)}
+nav li{padding:0}nav li:before{display:none}
+code,.code{font-family:Consolas,monospace;color:#ffe98d;background:rgba(0,0,0,.25);padding:2px 5px}
+.flow{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr 40px 1fr;align-items:center;gap:5px;margin:25px 0}.flowbox{text-align:center;padding:15px 8px;background:rgba(0,15,20,.56);border-top:3px solid var(--cyan);font-weight:800}.flowbox small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:4px}.flowbox.on{background:rgba(73,223,255,.16);border-top-color:var(--yellow)}.arrow{text-align:center;color:var(--yellow);font-size:25px}
+.step-list{display:grid;gap:14px}.step{display:grid;grid-template-columns:54px 1fr;gap:16px;align-items:start}.num{width:45px;height:45px;display:grid;place-items:center;background:var(--cyan);color:#03303a;font-weight:900;font-size:19px}
+.minmax{font-family:Consolas,monospace;color:var(--green);font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:rgba(0,15,20,.78);color:var(--cyan);text-align:left;text-transform:uppercase;letter-spacing:.08em;font-size:11px;padding:12px}td{padding:12px;background:rgba(255,255,255,.025);vertical-align:top;border-bottom:1px solid rgba(255,255,255,.06)}
+td.num-col{font-family:Consolas,monospace;white-space:nowrap}
+.table-wrap{overflow-x:auto}
+footer{padding:24px 0;color:var(--muted);font-size:11px;border-top:1px solid rgba(255,255,255,.08)}
+/* ER diagramy */
+.diagram{overflow-x:auto;margin:18px 0;border:1px solid rgba(255,255,255,.07)}
+.diagram svg{display:block;width:100%;height:auto;min-width:720px}
+.erd text{font-family:Arial,Helvetica,sans-serif}.erd .mono{font-family:Consolas,monospace}
+.grid2>*,.grid3>*,.grid4>*{min-width:0}
+.diagram-cap{font-size:13px;color:var(--muted);margin-top:-8px;margin-bottom:14px}
+/* kód */
+pre{font-family:Consolas,monospace;background:rgba(0,0,0,.34);padding:16px 18px;overflow:auto;font-size:13.5px;line-height:1.55;color:#e8f6f9;border-left:3px solid var(--cyan);margin:12px 0}
+pre.bad{border-left-color:var(--red)}pre.good{border-left-color:var(--green)}
+pre .k{color:var(--cyan);font-weight:700}pre .c{color:rgba(247,251,252,.48)}pre .s{color:var(--green)}pre .e{color:var(--red)}pre .n{color:var(--yellow)}pre .ok{color:var(--green)}
+.flag{display:inline-block;font-family:Consolas,monospace;font-weight:800;font-size:12px;padding:2px 7px;margin:1px 2px 1px 0;background:rgba(255,255,255,.07)}
+.f-pk{color:var(--yellow)}.f-fk{color:var(--cyan)}.f-nn{color:var(--green)}.f-uq{color:var(--purple)}.f-un{color:var(--cyan)}.f-ai{color:var(--cyan)}.f-zf{color:var(--cyan)}.f-chk{color:var(--red)}
+.sym{font-family:Consolas,monospace;font-weight:900;color:var(--yellow);font-size:18px;letter-spacing:.06em}
+.yes{color:var(--green);font-weight:800}.no{color:var(--red);font-weight:800}.half{color:var(--yellow);font-weight:800}
+details{margin-top:14px;background:rgba(0,15,20,.45);padding:14px 18px;border-left:3px solid var(--yellow)}
+summary{cursor:pointer;font-weight:800;color:var(--yellow)}
+details[open] summary{margin-bottom:10px}
+.prop{background:rgba(1,20,26,.42);padding:22px;border-top:3px solid var(--cyan);margin-bottom:18px}
+.prop h3{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.prop h3 .flag{font-size:13px}
+.prop .grid2{gap:14px}
+.mobile{display:none}
+@media(max-width:1000px){
+ aside{display:none}.mobile{display:flex;position:sticky;top:0;z-index:20;background:rgba(1,16,21,.94);padding:12px 15px;justify-content:space-between;align-items:center}.mobile .logo{margin:0}.mobile button{background:none;border:0;color:#fff;font-size:25px}
+ main{margin:0;padding:25px 15px 55px}.grid2,.grid3,.grid4{grid-template-columns:1fr}.flow{grid-template-columns:1fr;gap:7px}.arrow{transform:rotate(90deg)}.panel{padding:18px}.hero{min-height:72vh}.table-wrap table{min-width:700px}
+ .lead{font-size:18px}
+}
+.flow7{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:22px 0}
+.flow7 .flowbox{font-size:13px;padding:13px 6px}
+.flow7 .flowbox b{display:block;font-size:20px;color:var(--yellow)}
+.tool{display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:start}
+.tool .ico{width:50px;height:50px;display:grid;place-items:center;font-weight:900;font-size:18px;color:#03303a}
+.kbd,kbd{font-family:Consolas,monospace;font-size:12px;padding:2px 7px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-bottom-width:2px;color:#fff;white-space:nowrap}
+.menu{font-family:Arial;font-weight:800;color:var(--cyan)}
+.menu i{font-style:normal;color:var(--muted);padding:0 4px}
+.win{background:#0b1a1f;border:1px solid rgba(255,255,255,.12);margin:12px 0;font-size:13px}
+.win .bar{display:flex;gap:6px;align-items:center;padding:7px 10px;background:rgba(255,255,255,.06);font-weight:800;font-size:12px;color:var(--muted)}
+.win .bar i{width:10px;height:10px;border-radius:50%;background:#ff7d7d;display:inline-block}.win .bar i+i{background:#ffd447}.win .bar i+i+i{background:#a8d65c}
+.win .body{padding:12px 14px}.win td,.win th{white-space:nowrap}
+.flagrow{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 0}
+.flagrow div{background:rgba(0,0,0,.25);padding:8px;text-align:center;font-size:12px}
+.flagrow b{display:block;font-family:Consolas,monospace;color:var(--yellow);font-size:15px}
+pre .t{color:var(--purple)}
+.err{font-family:Consolas,monospace;font-size:12.5px;color:#ffc4c4;background:rgba(255,125,125,.1);padding:6px 9px;display:block;margin:6px 0;border-left:3px solid var(--red);white-space:pre-wrap}
+.check li:before{content:"☐";background:none;clip-path:none;width:auto;height:auto;top:4px;left:0;color:var(--green);font-weight:900}
+.check li{padding-left:26px}
+@media(max-width:1000px){.flow7{grid-template-columns:1fr 1fr}.flagrow{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+
+<body>
+<div class="mobile">
+<a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd447"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffe98d"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#49dfff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c5ee"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#bfe083"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a8d65c"/></svg><b>OD NÁVRHU<br><span>K DB SERVERU</span></b></a><button onclick="document.querySelector('aside').style.display='block'" aria-label="Menu">☰</button>
+</div>
+
+<aside>
+<a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd447"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffe98d"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#49dfff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c5ee"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#bfe083"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a8d65c"/></svg><b>OD NÁVRHU<br><span>K DB SERVERU</span></b></a>
+<div class="nav-title">OBSAH</div>
+<nav><ul>
+<li><a class="active" href="#start"><span class="ic">⌂</span><span>Úvod</span></a></li>
+<li><a href="#process"><span class="ic">≡</span><span>Postup v 7 krocích</span></a></li>
+<li><a href="#levels"><span class="ic">▤</span><span>Tři úrovně modelu</span></a></li>
+<li><a href="#tools"><span class="ic">⚙</span><span>Nástroje</span></a></li>
+<li><a href="#s123"><span class="ic">1</span><span>Kroky 1–3: od zadání ke schématu</span></a></li>
+<li><a href="#physical"><span class="ic">4</span><span>Krok 4: fyzický model</span></a></li>
+<li><a href="#workbench"><span class="ic">W</span><span>Model v MySQL Workbench</span></a></li>
+<li><a href="#forward"><span class="ic">5</span><span>Krok 5: CREATE skript</span></a></li>
+<li><a href="#script"><span class="ic">{ }</span><span>Výsledný skript library.sql</span></a></li>
+<li><a href="#xampp"><span class="ic">6</span><span>Krok 6: XAMPP a phpMyAdmin</span></a></li>
+<li><a href="#vscode"><span class="ic">⌨</span><span>Krok 6: VS Code + MySQL</span></a></li>
+<li><a href="#test"><span class="ic">7</span><span>Krok 7: data a testy</span></a></li>
+<li><a href="#roundtrip"><span class="ic">⟲</span><span>Změny a reverse engineering</span></a></li>
+<li><a href="#errors"><span class="ic">!</span><span>Časté chyby</span></a></li>
+<li><a href="#task"><span class="ic">✎</span><span>Úkol: GYM na serveru</span></a></li>
+</ul></nav>
+<div class="side-note">Databáze • 2. ročník<br>Kapitola 8 • Návrh a implementace</div>
+</aside>
+
+<main>
+<!-- ================================================================ START -->
+<section id="start" class="hero">
+<div class="hero-inner">
+<div class="eyebrow">Databáze • návrh • implementace</div>
+<h1>Od obrázku na papíře<br><em>k databázi na serveru.</em></h1>
+<p class="lead">Umíme navrhnout E-R diagram, převést ho na relační schéma a zkontrolovat normalizaci. Dnes celý postup dotáhneme do konce: v <strong>MySQL Workbench</strong> vytvoříme fyzický model, vygenerujeme <strong>CREATE skript</strong>, upravíme ho ve <strong>VS Code</strong> a spustíme na databázovém serveru v <strong>XAMPP</strong> — přes <strong>phpMyAdmin</strong> i přímo z editoru.</p>
+<div class="chips"><span class="chip">analýza → E-R → relační schéma → fyzický model</span><span class="chip">MySQL Workbench</span><span class="chip">Forward Engineer</span><span class="chip">DDL skript</span><span class="chip">XAMPP · MariaDB</span><span class="chip">phpMyAdmin</span><span class="chip">VS Code + MySQL</span><span class="chip">testovací data</span></div>
+<div class="callout yellow"><strong>Celou dobu pracujeme s databází <code>library</code></strong> z kapitoly 5. Na konci dostaneš za úkol totéž provést samostatně s databází <code>gym</code>.</div>
+</div>
+</section>
+
+<!-- ================================================================ PROCESS -->
+<section id="process">
+<div class="eyebrow">01 • VELKÝ OBRAZ</div><h2>Postup návrhu a implementace v sedmi krocích</h2>
+<div class="flow7">
+<div class="flowbox"><b>1</b>Analýza požadavků<small>zadání R1–R8</small></div>
+<div class="flowbox"><b>2</b>Konceptuální model<small>E-R diagram</small></div>
+<div class="flowbox"><b>3</b>Logický model<small>relační schéma + normalizace</small></div>
+<div class="flowbox on"><b>4</b>Fyzický model<small>MySQL Workbench</small></div>
+<div class="flowbox on"><b>5</b>DDL skript<small>Forward Engineer → .sql</small></div>
+<div class="flowbox on"><b>6</b>Nasazení<small>XAMPP · phpMyAdmin · VS Code</small></div>
+<div class="flowbox on"><b>7</b>Data a testy<small>INSERT, SELECT, chyby</small></div>
+</div>
+<div class="grid2">
+<div class="card"><h4>Kroky 1–3 už známe</h4><p>Analýza, E-R diagram (kapitoly 2–5), relační schéma a normalizace (kapitoly 6–7). Jsou <strong>nezávislé na konkrétní databázi</strong> — stejný návrh by šel použít pro MySQL, PostgreSQL i SQL Server.</p></div>
+<div class="card yellow"><h4>Kroky 4–7 jsou dnešní téma</h4><p>Teď se rozhodneme pro <strong>konkrétní DBMS</strong> (MySQL / MariaDB), zvolíme jeho datové typy, úložiště, znakovou sadu a indexy, vytvoříme databázi a ověříme, že opravdu hlídá všechna pravidla ze zadání.</p></div>
+</div>
+<div class="callout">Postup není jednosměrný. Když při testování zjistíš chybu, vrátíš se o krok (nebo několik) zpět, opravíš <strong>model</strong> a skript vygeneruješ znovu. Proto je důležité, aby model a skript byly vždy v souladu.</div>
+</section>
+
+<!-- ================================================================ LEVELS -->
+<section id="levels">
+<div class="eyebrow">02 • ÚROVNĚ MODELU</div><h2>Konceptuální, logický a fyzický model</h2>
+<div class="panel"><div class="table-wrap"><table>
+<tr><th></th><th>Konceptuální</th><th>Logický</th><th>Fyzický</th></tr>
+<tr><td><strong>Otázka</strong></td><td>CO evidujeme?</td><td>V JAKÉ STRUKTUŘE?</td><td>JAK PŘESNĚ v konkrétním DBMS?</td></tr>
+<tr><td><strong>Pro koho</strong></td><td>zadavatel, analytik</td><td>návrhář databáze</td><td>databázový server, administrátor, programátor</td></tr>
+<tr><td><strong>Prostředek</strong></td><td>E-R diagram (Crow's foot)</td><td>relační schéma, normální formy</td><td>EER model ve Workbench, SQL skript (DDL)</td></tr>
+<tr><td><strong>Obsahuje</strong></td><td>entitní typy, vztahy, kardinality, atributy</td><td>relace, primární a cizí klíče, vazební tabulky</td><td>datové typy MySQL, <code>ENGINE</code>, <code>CHARSET</code>, indexy, <code>CHECK</code>, referenční akce</td></tr>
+<tr><td><strong>Příklad</strong></td><td><code>reader</code> — <em>makes</em> — <code>loan</code></td><td><code>loan(<u>id</u>, reader_id → reader, …)</code></td><td><code>reader_id INT UNSIGNED NOT NULL</code>, <code>FOREIGN KEY … ON DELETE RESTRICT</code></td></tr>
+<tr><td><strong>Závisí na DBMS?</strong></td><td class="yes">ne</td><td class="half">ne (jen na relačním modelu)</td><td class="no">ano</td></tr>
+</table></div></div>
+</section>
+
+<!-- ================================================================ TOOLS -->
+<section id="tools">
+<div class="eyebrow">03 • NÁSTROJE</div><h2>Co budeme potřebovat</h2>
+<div class="grid3">
+<div class="card"><div class="tool"><div class="ico" style="background:var(--cyan)">W</div><div><h4>MySQL Workbench</h4><p>Grafický nástroj od Oracle. Kreslíme v něm <strong>fyzický model</strong> (EER diagram) a z něj generujeme <strong>SQL skript</strong> (<em>Forward Engineer</em>). Umí i opačný směr — z databáze nakreslit diagram (<em>Reverse Engineer</em>).</p></div></div></div>
+<div class="card yellow"><div class="tool"><div class="ico" style="background:var(--yellow)">X</div><div><h4>XAMPP</h4><p>Balík pro Windows: <strong>Apache</strong> (webový server), <strong>MariaDB</strong> (databázový server, v ovládacím panelu se jmenuje „MySQL“), <strong>PHP</strong> a <strong>phpMyAdmin</strong>. Vše běží lokálně na <code>localhost</code>.</p></div></div></div>
+<div class="card green"><div class="tool"><div class="ico" style="background:var(--green)">{ }</div><div><h4>VS Code + rozšíření MySQL</h4><p>Editor, ve kterém udržujeme <strong>SQL skript</strong> (třeba v Gitu). Rozšíření <strong>MySQL</strong> (Database Client, autor Weijan Chen) se připojí k serveru a skript spustí přímo z editoru.</p></div></div></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Kdo s kým mluví</h3>
+<div class="diagram"><svg viewBox="0 0 960 250" role="img" aria-label="Schéma nástrojů: Workbench, VS Code a phpMyAdmin se připojují k databázovému serveru MariaDB v XAMPP" xmlns="http://www.w3.org/2000/svg" style="min-width:740px"><rect width="960" height="250" fill="#04252e"/>
+<defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffd447"/></marker></defs>
+<g font-family="Arial">
+<rect x="20" y="20" width="220" height="60" fill="#062f3a" stroke="#49dfff" stroke-width="2"/><text x="130" y="46" text-anchor="middle" font-weight="800" font-size="15" fill="#f7fbfc">MySQL Workbench</text><text x="130" y="66" text-anchor="middle" font-size="12" fill="#49dfff">library.mwb (model)</text>
+<rect x="20" y="170" width="220" height="60" fill="#062f3a" stroke="#a8d65c" stroke-width="2"/><text x="130" y="196" text-anchor="middle" font-weight="800" font-size="15" fill="#f7fbfc">VS Code + MySQL</text><text x="130" y="216" text-anchor="middle" font-size="12" fill="#a8d65c">library.sql (skript)</text>
+<rect x="330" y="95" width="180" height="60" fill="#062f3a" stroke="#c99aff" stroke-width="2"/><text x="420" y="121" text-anchor="middle" font-weight="800" font-size="15" fill="#f7fbfc">phpMyAdmin</text><text x="420" y="141" text-anchor="middle" font-size="12" fill="#c99aff">v prohlížeči přes Apache</text>
+<rect x="620" y="20" width="320" height="210" fill="#062f3a" stroke="#ffd447" stroke-width="2"/><rect x="620" y="20" width="320" height="34" fill="#ffd447" fill-opacity=".18"/>
+<text x="780" y="43" text-anchor="middle" font-weight="800" font-size="15" fill="#f7fbfc">XAMPP (localhost)</text>
+<rect x="645" y="70" width="270" height="50" fill="#04252e" stroke="#ffd447"/><text x="780" y="92" text-anchor="middle" font-weight="800" font-size="14" fill="#ffd447">Apache  :80</text><text x="780" y="110" text-anchor="middle" font-size="11.5" fill="rgba(247,251,252,.7)">http://localhost/phpmyadmin</text>
+<rect x="645" y="140" width="270" height="70" fill="#04252e" stroke="#ffd447"/><text x="780" y="164" text-anchor="middle" font-weight="800" font-size="14" fill="#ffd447">MariaDB („MySQL“)  :3306</text><text x="780" y="183" text-anchor="middle" font-size="11.5" fill="rgba(247,251,252,.7)">uživatel root, databáze library</text><text x="780" y="200" text-anchor="middle" font-size="11.5" fill="rgba(247,251,252,.7)">127.0.0.1</text>
+</g>
+<g fill="none" stroke="#ffd447" stroke-width="2" marker-end="url(#a8)">
+<path d="M240,50 L560,50 L560,165 L645,165"/>
+<path d="M240,200 L645,190"/>
+<path d="M510,125 L590,125 L590,95 L645,95"/>
+</g>
+<g font-family="Arial" font-size="12" font-weight="800" fill="#ffd447">
+<text x="400" y="42" text-anchor="middle">Forward Engineer / Reverse Engineer</text>
+<text x="440" y="190" text-anchor="middle">spuštění skriptu (port 3306)</text>
+</g>
+</svg></div>
+<p class="diagram-cap">Všechny tři nástroje pracují se <strong>stejným</strong> databázovým serverem. Je jedno, kterým z nich tabulky vytvoříš — výsledek uvidíš ve všech.</p>
+</div>
+<div class="callout purple"><strong>MySQL, nebo MariaDB?</strong> MariaDB vznikla v roce 2009 jako odnož (fork) MySQL a je s ní z velké části kompatibilní — stejné příkazy, stejný port 3306, stejné nástroje. XAMPP obsahuje <strong>MariaDB</strong>, i když v ovládacím panelu stojí „MySQL“. Rozdíly se nás týkají jen na pár místech; v této kapitole na ně vždy upozorníme.</div>
+</section>
+
+<!-- ================================================================ STEPS 1-3 -->
+<section id="s123">
+<div class="eyebrow">KROKY 1–3 • OPAKOVÁNÍ</div><h2>Od zadání k relačnímu schématu</h2>
+<div class="grid3">
+<div class="card"><span class="badge">1 • Analýza</span><h4>Požadavky R1–R8</h4><p>Sepíšeme, co zadavatel chce evidovat a jaká pravidla platí. Hledáme podstatná jména (entity), slovesa (vztahy), vlastnosti (atributy) a slova <em>jednoznačný, nemusí, nesmí, vždy</em> (omezení).</p></div>
+<div class="card yellow"><span class="badge yellow">2 • Konceptuální</span><h4>E-R diagram</h4><p>Čtyři kroky z kapitoly 5: obdélníky → čáry a symboly (+ rozklad M:N) → atributy a datové typy → integritní omezení.</p></div>
+<div class="card green"><span class="badge green">3 • Logický</span><h4>Relační schéma</h4><p>Pět pravidel transformace z kapitoly 6 a kontrola 1NF–3NF z kapitoly 7.</p></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Výstup kroku 3: relační schéma library</h3>
+<pre>author      (<span class="n">id</span>, first_name, last_name)
+book        (<span class="n">id</span>, isbn, title, publication_year)
+book_author (<span class="n">book_id</span> → book, <span class="n">author_id</span> → author, author_order)
+reader      (<span class="n">id</span>, card_number, first_name, last_name, email, registration_date)
+loan        (<span class="n">id</span>, reader_id → reader, book_id → book, loan_date, due_date, return_date)</pre>
+<p class="muted">Žlutě primární klíče, šipky = cizí klíče. Normalizace: všechny tabulky jsou ve 3NF (kontrola v kapitole 7, úkol „knihovna“).</p>
+</div>
+</section>
+
+<!-- ================================================================ PHYSICAL -->
+<section id="physical">
+<div class="eyebrow">KROK 4 • FYZICKÝ MODEL</div><h2>Rozhodnutí, která patří jen MySQL / MariaDB</h2>
+<p class="lead">Fyzický model doplní ke schématu všechno, co potřebuje konkrétní databázový server. Datové typy a omezení jsme vybrali už v kapitole 5, přibude pár technických voleb.</p>
+<div class="grid2">
+<div class="card"><span class="badge">ENGINE</span><h4>InnoDB — vždy</h4><p>Úložiště tabulky. <strong>InnoDB</strong> podporuje cizí klíče a transakce, je výchozí. Starší <strong>MyISAM</strong> cizí klíče <strong>potichu ignoruje</strong> — referenční integrita by nefungovala a nikdo by si toho nevšiml.</p></div>
+<div class="card yellow"><span class="badge yellow">CHARSET</span><h4>utf8mb4</h4><p>Znaková sada pro text. <code>utf8mb4</code> uloží všechny znaky Unicode včetně emoji. Pozor: starší <code>utf8</code> je v MySQL jen 3bajtová (<code>utf8mb3</code>) a emoji neuloží.</p></div>
+<div class="card green"><span class="badge green">COLLATE</span><h4>utf8mb4_czech_ci</h4><p>Pravidla <strong>řazení a porovnání</strong> textu. České řazení zajistí, že „ch“ je za „h“ a „Č“ za „C“. Přípona <code>_ci</code> = case insensitive: <code>'novák' = 'Novák'</code>.</p></div>
+<div class="card purple"><span class="badge purple">INDEX</span><h4>Indexy</h4><p>Pomocné struktury pro rychlé hledání. <code>PRIMARY KEY</code> a <code>UNIQUE</code> index vytvoří samy, InnoDB indexuje i každý <strong>cizí klíč</strong>. Navíc přidáme index jen tam, kde často hledáme — např. <code>reader(last_name, first_name)</code>.</p></div>
+<div class="card red"><span class="badge red">REFERENČNÍ AKCE</span><h4>ON DELETE / ON UPDATE</h4><p><code>loan → book</code>, <code>loan → reader</code>: <strong>RESTRICT</strong> (historii výpůjček nesmažeme). <code>book_author → book</code>: <strong>CASCADE</strong> (se smazanou knihou zmizí i její vazby na autory). Při změně <code>id</code> rodiče: <strong>CASCADE</strong>.</p></div>
+<div class="card"><span class="badge">NÁZVY OMEZENÍ</span><h4>Jednotná konvence</h4><p><code>fk_&lt;dítě&gt;_&lt;rodič&gt;</code>, <code>uq_&lt;tabulka&gt;_&lt;sloupec&gt;</code>, <code>chk_&lt;tabulka&gt;_&lt;co&gt;</code>, <code>idx_&lt;tabulka&gt;_&lt;sloupce&gt;</code>. Z chybové hlášky pak hned poznáš, které pravidlo selhalo.</p></div>
+</div>
+</section>
+
+<!-- ================================================================ WORKBENCH -->
+<section id="workbench">
+<div class="eyebrow">KROK 4 • MYSQL WORKBENCH</div><h2>Fyzický model v MySQL Workbench</h2>
+<p class="lead">Ve Workbench nakreslíme model tabulek (EER diagram). Na rozdíl od kreslení na papír zde rovnou zadáváme <strong>datové typy MySQL</strong> a omezení — Workbench z nich pak vygeneruje SQL.</p>
+<div class="panel">
+<div class="step-list">
+<div class="step"><div class="num">1</div><div><h4>Nový model</h4><p><span class="menu">File <i>›</i> New Model</span> (<kbd>Ctrl</kbd>+<kbd>N</kbd>). Workbench založí schéma <code>mydb</code> — <strong>dvojklikem</strong> na něj ho přejmenuj na <code>library</code> a nastav <em>Charset/Collation</em> na <code>utf8mb4</code> / <code>utf8mb4_czech_ci</code>. Model ulož: <code>library.mwb</code>.</p></div></div>
+<div class="step"><div class="num">2</div><div><h4>Diagram</h4><p>Dvojklik na <strong>Add Diagram</strong>. Otevře se kreslicí plocha s nástroji vlevo. Notaci zkontroluj v <span class="menu">Model <i>›</i> Relationship Notation <i>›</i> Crow's Foot</span>.</p></div></div>
+<div class="step"><div class="num">3</div><div><h4>Tabulky bez vazeb</h4><p>Nástrojem <strong>Place a New Table</strong> (klávesa <kbd>T</kbd>) vlož tabulky <code>author</code>, <code>book</code>, <code>reader</code>, <code>loan</code>. Dvojklikem otevři editor tabulky a zadej sloupce, typy a příznaky (viz níže). Cizí klíče zatím <strong>nepiš ručně</strong>.</p></div></div>
+<div class="step"><div class="num">4</div><div><h4>Vztahy 1:N</h4><p>Nástrojem <strong>1:n Non-Identifying Relationship</strong> klikni nejdřív na tabulku na straně <strong>N</strong> (<code>loan</code>), potom na stranu <strong>1</strong> (<code>reader</code>). Workbench sám přidá sloupec <code>reader_id</code> se stejným typem jako <code>reader.id</code>, index a cizí klíč. Totéž <code>loan</code> → <code>book</code>.</p></div></div>
+<div class="step"><div class="num">5</div><div><h4>Vazba M:N</h4><p>Nástroj <strong>n:m Identifying Relationship</strong> mezi <code>book</code> a <code>author</code> vytvoří vazební tabulku (např. <code>book_has_author</code>) se složeným primárním klíčem. Přejmenuj ji na <code>book_author</code> a přidej sloupec <code>author_order</code>.</p></div></div>
+<div class="step"><div class="num">6</div><div><h4>Referenční akce a indexy</h4><p>V editoru tabulky na záložce <strong>Foreign Keys</strong> nastav <em>On Update</em> / <em>On Delete</em> (výchozí je <code>NO ACTION</code>) a přejmenuj klíče podle konvence (<code>fk_loan_reader</code>). Na záložce <strong>Indexes</strong> přidej <code>UNIQUE</code> index <code>uq_book_author_order (book_id, author_order)</code>.</p></div></div>
+</div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Příznaky sloupců v editoru tabulky</h3>
+<div class="flagrow">
+<div><b>PK</b>Primary Key</div><div><b>NN</b>Not Null</div><div><b>UQ</b>Unique</div><div><b>B</b>Binary</div><div><b>UN</b>Unsigned</div><div><b>ZF</b>Zero Fill</div><div><b>AI</b>Auto Increment</div><div><b>G</b>Generated</div>
+</div>
+<div class="win"><div class="bar"><i></i><i></i><i></i>&nbsp; Table Name: reader &nbsp;·&nbsp; Charset/Collation: utf8mb4 / utf8mb4_czech_ci &nbsp;·&nbsp; Engine: InnoDB</div><div class="body">
+<div class="table-wrap"><table class="mini" style="font-family:Consolas,monospace;font-size:12.5px">
+<tr><th>Column Name</th><th>Datatype</th><th>PK</th><th>NN</th><th>UQ</th><th>B</th><th>UN</th><th>ZF</th><th>AI</th><th>G</th><th>Default</th></tr>
+<tr><td>🔑 id</td><td>INT</td><td class="yes">☑</td><td class="yes">☑</td><td>☐</td><td>☐</td><td class="yes">☑</td><td>☐</td><td class="yes">☑</td><td>☐</td><td></td></tr>
+<tr><td>◆ card_number</td><td>CHAR(8)</td><td>☐</td><td class="yes">☑</td><td class="yes">☑</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td></td></tr>
+<tr><td>◆ first_name</td><td>VARCHAR(50)</td><td>☐</td><td class="yes">☑</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td></td></tr>
+<tr><td>◆ last_name</td><td>VARCHAR(50)</td><td>☐</td><td class="yes">☑</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td></td></tr>
+<tr><td>◇ email</td><td>VARCHAR(255)</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>NULL</td></tr>
+<tr><td>◆ registration_date</td><td>DATE</td><td>☐</td><td class="yes">☑</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td>☐</td><td></td></tr>
+</table></div>
+</div></div>
+<p class="diagram-cap">Takto vypadá zadání tabulky <code>reader</code>. ◆ = NOT NULL, ◇ = smí být NULL. Příznaky B, ZF a G v kurzu nepoužíváme.</p>
+</div>
+<div class="grid3" style="margin-top:20px">
+<div class="card"><h4>Identifying vs. non-identifying</h4><p><strong>Non-identifying</strong> (přerušovaná čára): cizí klíč je obyčejný sloupec — <code>loan.reader_id</code>. <strong>Identifying</strong> (plná čára): cizí klíč se stane <strong>součástí primárního klíče</strong> — <code>book_author(book_id, author_id)</code>.</p></div>
+<div class="card yellow"><h4>Povinnost vztahu</h4><p>Ve vlastnostech vztahu (dvojklik na čáru) zaškrtnutí <em>Mandatory</em> určuje, zda bude cizí klíč <code>NOT NULL</code> a jaký symbol se nakreslí (<span class="sym">||</span> vs. <span class="sym">o|</span>).</p></div>
+<div class="card red"><h4>CHECK ve Workbench</h4><p>Editor tabulky ve Workbench nemá záložku pro omezení <code>CHECK</code>. Doplníme je proto do skriptu ručně (krok 5). Pravidla <code>CHECK</code> si proto pečlivě zapiš už u E-R diagramu.</p></div>
+</div>
+</section>
+
+<!-- ================================================================ FORWARD -->
+<section id="forward">
+<div class="eyebrow">KROK 5 • DDL SKRIPT</div><h2>Forward Engineer: z modelu SQL skript</h2>
+<p class="lead"><strong>Forward engineering</strong> = převod modelu na příkazy jazyka pro definici dat (<strong>DDL</strong>: <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>). Workbench to umí dvěma způsoby.</p>
+<div class="grid2">
+<div class="card"><span class="badge">A • do souboru (doporučeno)</span><h4>Export CREATE skriptu</h4><p><span class="menu">File <i>›</i> Export <i>›</i> Forward Engineer SQL CREATE Script…</span> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>)</p><ul><li>zvol cestu: <code>library.sql</code></li><li>☑ <em>Generate DROP Statements Before Each CREATE Statement</em></li><li>☑ <em>Generate DROP SCHEMA</em></li><li>☐ <em>Generate INSERT Statements for Tables</em> (jen máš-li data na záložce Inserts)</li><li>vyber objekty (tabulky) → <strong>Finish</strong></li></ul></div>
+<div class="card yellow"><span class="badge yellow">B • rovnou na server</span><h4>Database › Forward Engineer…</h4><p><span class="menu">Database <i>›</i> Forward Engineer…</span> (<kbd>Ctrl</kbd>+<kbd>G</kbd>) — Workbench se připojí k serveru (např. XAMPP: <code>127.0.0.1</code>, port <code>3306</code>, uživatel <code>root</code>), ukáže vygenerovaný skript a hned ho spustí.</p><p>Rychlé, ale skript pak nemáš uložený a nemůžeš do něj doplnit <code>CHECK</code>. Proto ve škole volíme <strong>variantu A</strong>.</p></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Co Workbench vygeneruje (ukázka)</h3>
+<pre><span class="c">-- MySQL Workbench Forward Engineering</span>
+
+<span class="k">SET</span> @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
+<span class="k">SET</span> @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
+<span class="k">SET</span> @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE=<span class="s">'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,...'</span>;
+
+<span class="c">-- -----------------------------------------------------
+-- Schema library
+-- -----------------------------------------------------</span>
+<span class="k">DROP SCHEMA IF EXISTS</span> `library` ;
+<span class="k">CREATE SCHEMA IF NOT EXISTS</span> `library` <span class="k">DEFAULT CHARACTER SET</span> utf8mb4 <span class="k">COLLATE</span> utf8mb4_czech_ci ;
+<span class="k">USE</span> `library` ;
+
+<span class="c">-- Table `library`.`loan`</span>
+<span class="k">DROP TABLE IF EXISTS</span> `library`.`loan` ;
+<span class="k">CREATE TABLE IF NOT EXISTS</span> `library`.`loan` (
+  `id` <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL AUTO_INCREMENT</span>,
+  `reader_id` <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL</span>,
+  `book_id` <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL</span>,
+  `loan_date` <span class="t">DATE</span> <span class="k">NOT NULL</span>,
+  `due_date` <span class="t">DATE</span> <span class="k">NOT NULL</span>,
+  `return_date` <span class="t">DATE</span> <span class="k">NULL</span>,
+  <span class="k">PRIMARY KEY</span> (`id`),
+  <span class="k">INDEX</span> `fk_loan_reader_idx` (`reader_id` <span class="k">ASC</span>) <span class="e">VISIBLE</span>,
+  <span class="k">INDEX</span> `fk_loan_book_idx` (`book_id` <span class="k">ASC</span>) <span class="e">VISIBLE</span>,
+  <span class="k">CONSTRAINT</span> `fk_loan_reader`
+    <span class="k">FOREIGN KEY</span> (`reader_id`)
+    <span class="k">REFERENCES</span> `library`.`reader` (`id`)
+    <span class="k">ON DELETE RESTRICT</span>
+    <span class="k">ON UPDATE CASCADE</span>,
+  ...
+<span class="k">ENGINE</span> = InnoDB;
+
+<span class="k">SET</span> SQL_MODE=@OLD_SQL_MODE;
+<span class="k">SET</span> FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
+<span class="k">SET</span> UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;</pre>
+<div class="grid3">
+<div class="card"><h4>SET … na začátku a na konci</h4><p>Dočasně vypne kontrolu cizích klíčů, aby nezáleželo na pořadí <code>CREATE TABLE</code>. Na konci vrátí původní nastavení.</p></div>
+<div class="card yellow"><h4>Zpětné apostrofy `…`</h4><p>Ohraničují názvy objektů. Jsou nutné jen u názvů s mezerou nebo u klíčových slov (<code>`order`</code>). Klidně je můžeš ponechat.</p></div>
+<div class="card red"><h4><code>VISIBLE</code> a MariaDB</h4><p>Slovo <code>VISIBLE</code> zná jen MySQL 8. <strong>MariaDB v XAMPP</strong> skončí chybou <code>#1064</code>. Řešení níže.</p></div>
+</div>
+</div>
+<div class="callout red"><strong>Skript pro MariaDB (XAMPP) bez chyby <code>VISIBLE</code>:</strong> v modelu nastav <span class="menu">Model <i>›</i> Model Options… <i>›</i> MySQL</span>, zruš <em>Use defaults from global settings</em> a jako <em>Target MySQL Version</em> zadej <code>5.7</code> (globálně: <span class="menu">Edit <i>›</i> Preferences <i>›</i> Modeling <i>›</i> MySQL</span>). Skript se vygeneruje bez <code>VISIBLE</code>. Případně slovo <code>VISIBLE</code> smaž ve VS Code přes <kbd>Ctrl</kbd>+<kbd>H</kbd> (nahradit za prázdný text).</div>
+<div class="panel" style="margin-top:20px">
+<h3>Úpravy vygenerovaného skriptu ve VS Code</h3>
+<div class="step-list">
+<div class="step"><div class="num">a</div><div><h4>Doplň CHECK omezení</h4><p>Ke každé tabulce připiš pravidla <code>CONSTRAINT chk_… CHECK (…)</code> z E-R diagramu (kapitola 5, krok 4).</p></div></div>
+<div class="step"><div class="num">b</div><div><h4>Zkontroluj typy cizích klíčů</h4><p>Cizí klíč a odkazovaný primární klíč musí mít <strong>shodný typ</strong> včetně <code>UNSIGNED</code>.</p></div></div>
+<div class="step"><div class="num">c</div><div><h4>Hlavička a komentáře</h4><p>Na začátek napiš, co skript dělá, k jakému zadání patří a kdo ho vytvořil. Skript je dokumentace databáze.</p></div></div>
+<div class="step"><div class="num">d</div><div><h4>Opakovatelnost</h4><p>Skript má jít spustit <strong>znovu a znovu</strong> se stejným výsledkem — proto začíná <code>DROP DATABASE IF EXISTS</code>. (Pozor: smaže i data! Na ostrém serveru nikdy.)</p></div></div>
+</div>
+</div>
+</section>
+
+<!-- ================================================================ SCRIPT -->
+<section id="script">
+<div class="eyebrow">KROK 5 • VÝSLEDEK</div><h2>Výsledný skript <code style="font-size:.8em">library.sql</code></h2>
+<p class="lead">Takto vypadá upravený, ručně „učesaný“ skript. Funguje v <strong>MariaDB 10.4+</strong> (XAMPP) i v <strong>MySQL 8.0.16+</strong>, kde se omezení <code>CHECK</code> skutečně kontrolují.</p>
+<pre id="libSql"><span class="c">-- =====================================================
+-- library.sql – evidence výpůjček knih (kapitoly 5–8)
+-- DBMS: MariaDB 10.4+ (XAMPP) / MySQL 8.0.16+
+-- =====================================================</span>
+<span class="k">DROP DATABASE IF EXISTS</span> library;
+<span class="k">CREATE DATABASE</span> library
+  <span class="k">CHARACTER SET</span> utf8mb4
+  <span class="k">COLLATE</span> utf8mb4_czech_ci;
+<span class="k">USE</span> library;
+
+<span class="c">-- R2: autoři</span>
+<span class="k">CREATE TABLE</span> author (
+  id          <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL AUTO_INCREMENT</span>,
+  first_name  <span class="t">VARCHAR(50)</span>  <span class="k">NOT NULL</span>,
+  last_name   <span class="t">VARCHAR(50)</span>  <span class="k">NOT NULL</span>,
+  <span class="k">PRIMARY KEY</span> (id)
+) <span class="k">ENGINE</span> = InnoDB;
+
+<span class="c">-- R1: knihy</span>
+<span class="k">CREATE TABLE</span> book (
+  id                <span class="t">INT UNSIGNED</span>      <span class="k">NOT NULL AUTO_INCREMENT</span>,
+  isbn              <span class="t">VARCHAR(17)</span>       <span class="k">NOT NULL</span>,
+  title             <span class="t">VARCHAR(200)</span>      <span class="k">NOT NULL</span>,
+  publication_year  <span class="t">SMALLINT UNSIGNED</span> <span class="k">NULL</span>,
+  <span class="k">PRIMARY KEY</span> (id),
+  <span class="k">CONSTRAINT</span> uq_book_isbn  <span class="k">UNIQUE</span> (isbn),
+  <span class="k">CONSTRAINT</span> chk_book_year <span class="k">CHECK</span> (publication_year <span class="k">BETWEEN</span> <span class="n">1450</span> <span class="k">AND</span> <span class="n">2100</span>)
+) <span class="k">ENGINE</span> = InnoDB;
+
+<span class="c">-- R3: autoři knihy (rozklad M:N)</span>
+<span class="k">CREATE TABLE</span> book_author (
+  book_id       <span class="t">INT UNSIGNED</span>     <span class="k">NOT NULL</span>,
+  author_id     <span class="t">INT UNSIGNED</span>     <span class="k">NOT NULL</span>,
+  author_order  <span class="t">TINYINT UNSIGNED</span> <span class="k">NOT NULL</span>,
+  <span class="k">PRIMARY KEY</span> (book_id, author_id),
+  <span class="k">CONSTRAINT</span> uq_book_author_order  <span class="k">UNIQUE</span> (book_id, author_order),   <span class="c">-- B2</span>
+  <span class="k">CONSTRAINT</span> chk_book_author_order <span class="k">CHECK</span> (author_order &gt;= <span class="n">1</span>),
+  <span class="k">CONSTRAINT</span> fk_book_author_book <span class="k">FOREIGN KEY</span> (book_id)
+    <span class="k">REFERENCES</span> book (id)   <span class="k">ON DELETE CASCADE  ON UPDATE CASCADE</span>,
+  <span class="k">CONSTRAINT</span> fk_book_author_author <span class="k">FOREIGN KEY</span> (author_id)
+    <span class="k">REFERENCES</span> author (id) <span class="k">ON DELETE RESTRICT ON UPDATE CASCADE</span>
+) <span class="k">ENGINE</span> = InnoDB;
+
+<span class="c">-- R4: čtenáři</span>
+<span class="k">CREATE TABLE</span> reader (
+  id                 <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL AUTO_INCREMENT</span>,
+  card_number        <span class="t">CHAR(8)</span>      <span class="k">NOT NULL</span>,
+  first_name         <span class="t">VARCHAR(50)</span>  <span class="k">NOT NULL</span>,
+  last_name          <span class="t">VARCHAR(50)</span>  <span class="k">NOT NULL</span>,
+  email              <span class="t">VARCHAR(255)</span> <span class="k">NULL</span>,
+  registration_date  <span class="t">DATE</span>         <span class="k">NOT NULL</span>,
+  <span class="k">PRIMARY KEY</span> (id),
+  <span class="k">CONSTRAINT</span> uq_reader_card   <span class="k">UNIQUE</span> (card_number),
+  <span class="k">CONSTRAINT</span> chk_reader_card  <span class="k">CHECK</span> (CHAR_LENGTH(card_number) = <span class="n">8</span>),
+  <span class="k">CONSTRAINT</span> chk_reader_email <span class="k">CHECK</span> (email <span class="k">LIKE</span> <span class="s">'%_@_%'</span>),
+  <span class="k">INDEX</span> idx_reader_name (last_name, first_name)
+) <span class="k">ENGINE</span> = InnoDB;
+
+<span class="c">-- R5, R6: výpůjčky</span>
+<span class="k">CREATE TABLE</span> loan (
+  id           <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL AUTO_INCREMENT</span>,
+  reader_id    <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL</span>,
+  book_id      <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL</span>,
+  loan_date    <span class="t">DATE</span>         <span class="k">NOT NULL</span>,
+  due_date     <span class="t">DATE</span>         <span class="k">NOT NULL</span>,
+  return_date  <span class="t">DATE</span>         <span class="k">NULL</span>,
+  <span class="k">PRIMARY KEY</span> (id),
+  <span class="k">CONSTRAINT</span> chk_loan_due    <span class="k">CHECK</span> (due_date &gt;= loan_date),
+  <span class="k">CONSTRAINT</span> chk_loan_return <span class="k">CHECK</span> (return_date &gt;= loan_date),
+  <span class="k">CONSTRAINT</span> fk_loan_reader <span class="k">FOREIGN KEY</span> (reader_id)
+    <span class="k">REFERENCES</span> reader (id) <span class="k">ON DELETE RESTRICT ON UPDATE CASCADE</span>,
+  <span class="k">CONSTRAINT</span> fk_loan_book <span class="k">FOREIGN KEY</span> (book_id)
+    <span class="k">REFERENCES</span> book (id)   <span class="k">ON DELETE RESTRICT ON UPDATE CASCADE</span>
+) <span class="k">ENGINE</span> = InnoDB;
+
+<span class="c">-- B1 (R7: kniha nejvýše jednou současně půjčená) nejde vyjádřit
+-- omezením CHECK – hlídá ho aplikace nebo trigger (3. ročník).</span></pre>
+<div class="grid3">
+<div class="card"><h4>Pořadí tabulek</h4><p>Bez <code>FOREIGN_KEY_CHECKS=0</code> musí rodič vzniknout dřív než dítě: <code>author</code>, <code>book</code> → <code>book_author</code>; <code>reader</code> → <code>loan</code>.</p></div>
+<div class="card yellow"><h4>Výslovné <code>NULL</code></h4><p>Nepovinné jsou přesně tři sloupce ze zadání: <code>publication_year</code>, <code>email</code>, <code>return_date</code>. <code>NULL</code> u nich píšeme výslovně, aby bylo vidět, že je to záměr.</p></div>
+<div class="card green"><h4>Kopírovat</h4><p><button id="copySql" style="font:inherit;font-weight:800;padding:8px 14px;background:var(--green);color:#03303a;border:0;cursor:pointer">Zkopírovat skript</button> <span id="copyMsg" class="muted"></span></p><p class="muted">Vlož ho do nového souboru <code>library.sql</code> ve VS Code.</p></div>
+</div>
+</section>
+
+<!-- ================================================================ XAMPP -->
+<section id="xampp">
+<div class="eyebrow">KROK 6A • NASAZENÍ</div><h2>XAMPP a phpMyAdmin</h2>
+<p class="lead">Databázový server musí běžet dřív, než se k němu cokoli připojí. Pak skript spustíme v phpMyAdmin — webovém rozhraní pro správu MySQL / MariaDB.</p>
+<div class="panel">
+<div class="step-list">
+<div class="step"><div class="num">1</div><div><h4>Spusť servery</h4><p>Otevři <strong>XAMPP Control Panel</strong> a klikni na <strong>Start</strong> u modulů <strong>Apache</strong> a <strong>MySQL</strong>. Název modulu zezelená a vedle se objeví porty (<code>80, 443</code> a <code>3306</code>).</p></div></div>
+<div class="step"><div class="num">2</div><div><h4>Otevři phpMyAdmin</h4><p>V prohlížeči zadej <code>http://localhost/phpmyadmin</code> (nebo tlačítko <strong>Admin</strong> u MySQL). Ve výchozí instalaci XAMPP se přihlásíš automaticky jako <code>root</code> bez hesla.</p></div></div>
+<div class="step"><div class="num">3</div><div><h4>Importuj skript</h4><p>Bez výběru databáze klikni nahoře na záložku <strong>Import</strong> → <em>Vybrat soubor</em> → <code>library.sql</code> → dole <strong>Import</strong>. Skript sám založí databázi, takže ji nemusíš vytvářet ručně. <span class="muted">Alternativa: záložka <strong>SQL</strong>, vložit text skriptu, <strong>Proveď</strong>.</span></p></div></div>
+<div class="step"><div class="num">4</div><div><h4>Zkontroluj strukturu</h4><p>Vlevo se objeví databáze <code>library</code> s pěti tabulkami. U tabulky <strong>Struktura</strong> ukáže sloupce, typy a indexy; <strong>Struktura → Zobrazení relací</strong> cizí klíče a jejich akce.</p></div></div>
+<div class="step"><div class="num">5</div><div><h4>Prohlédni si diagram</h4><p>U databáze otevři <strong>Další → Návrhář</strong> (Designer). phpMyAdmin nakreslí tabulky a vazby podle cizích klíčů. Porovnej s modelem ve Workbench — měly by se shodovat.</p></div></div>
+<div class="step"><div class="num">6</div><div><h4>Záloha</h4><p>Záložka <strong>Export</strong> → formát SQL → <strong>Proveď</strong>. Vznikne soubor se strukturou <strong>i daty</strong> — záloha, kterou lze kdykoli znovu importovat.</p></div></div>
+</div>
+</div>
+<div class="grid3" style="margin-top:20px">
+<div class="card red"><h4>MySQL v XAMPP nenastartuje</h4><p>Port 3306 obvykle drží jiný běžící MySQL server (např. z instalace Workbench / MySQL Installer). Zastav ho ve <em>Službách</em> Windows, nebo v XAMPP změň port v <code>my.ini</code>.</p></div>
+<div class="card yellow"><h4>root bez hesla</h4><p>Pohodlné pro výuku na vlastním počítači, ale <strong>nikdy</strong> na serveru dostupném z internetu. Ve skutečném provozu má každá aplikace vlastního uživatele s omezenými právy.</p></div>
+<div class="card"><h4>Z příkazové řádky</h4><p>Skript jde spustit i bez grafického rozhraní:</p><pre style="margin:4px 0;font-size:12px">C:\xampp\mysql\bin\mysql.exe -u root &lt; library.sql</pre></div>
+</div>
+</section>
+
+<!-- ================================================================ VSCODE -->
+<section id="vscode">
+<div class="eyebrow">KROK 6B • NASAZENÍ Z EDITORU</div><h2>VS Code a rozšíření MySQL</h2>
+<p class="lead">Skript stejně udržujeme ve VS Code — proč ho rovnou nespustit odtud? Rozšíření se připojí ke stejnému serveru jako phpMyAdmin.</p>
+<div class="panel">
+<div class="step-list">
+<div class="step"><div class="num">1</div><div><h4>Instalace rozšíření</h4><p>Panel <strong>Extensions</strong> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>) → hledej <code>MySQL</code> → nainstaluj rozšíření <strong>MySQL</strong> (Database Client, autor <em>Weijan Chen</em>). Na levé liště přibude ikona databáze.</p></div></div>
+<div class="step"><div class="num">2</div><div><h4>Nové připojení</h4><p>V panelu <strong>Database</strong> klikni na <strong>+</strong> (Create Connection) a vyplň:</p>
+<div class="table-wrap"><table class="mini" style="max-width:520px"><tr><th>Pole</th><th>Hodnota (XAMPP)</th></tr><tr><td>Server Type</td><td>MySQL</td></tr><tr><td>Host</td><td><code>127.0.0.1</code></td></tr><tr><td>Port</td><td><code>3306</code></td></tr><tr><td>Username</td><td><code>root</code></td></tr><tr><td>Password</td><td><em>(prázdné)</em></td></tr></table></div>
+<p>Uložit / <strong>Connect</strong>. Ve stromu se objeví databáze na serveru.</p></div></div>
+<div class="step"><div class="num">3</div><div><h4>Spuštění skriptu</h4><p>Otevři <code>library.sql</code>. Rozšíření nad příkazy zobrazí odkaz <strong>▶ Run</strong>; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> spustí příkaz pod kurzorem nebo <strong>označený text</strong>. Celý skript: <kbd>Ctrl</kbd>+<kbd>A</kbd> a pak <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. Ve stavovém řádku dole zkontroluj, ke kterému připojení je editor přiřazený.</p></div></div>
+<div class="step"><div class="num">4</div><div><h4>Práce s daty</h4><p>Ve stromu rozbal <code>library</code> → <code>Tables</code>. Kliknutím na tabulku zobrazíš data (lze je i editovat), přes pravé tlačítko vygeneruješ <code>SELECT</code> nebo zobrazíš DDL tabulky.</p></div></div>
+</div>
+</div>
+<div class="grid2" style="margin-top:20px">
+<div class="card green"><h4>Proč skript, a ne klikání?</h4><p>Skript je <strong>opakovatelný</strong> (spustíš ho na jiném počítači a máš totéž), <strong>čitelný</strong> (vidíš všechna omezení), <strong>verzovatelný</strong> (Git ukáže, co se změnilo) a <strong>odevzdatelný</strong>. Klikání v phpMyAdmin nic z toho neumí.</p></div>
+<div class="card"><h4>Doporučená struktura projektu</h4><pre style="margin:4px 0">library/
+├─ library.mwb        <span class="c">-- model (Workbench)</span>
+├─ 01_schema.sql      <span class="c">-- CREATE skript</span>
+├─ 02_data.sql        <span class="c">-- testovací data</span>
+└─ 03_tests.sql       <span class="c">-- ověřovací dotazy</span></pre></div>
+</div>
+</section>
+
+<!-- ================================================================ TEST -->
+<section id="test">
+<div class="eyebrow">KROK 7 • OVĚŘENÍ</div><h2>Testovací data a zkouška omezení</h2>
+<p class="lead">Databáze je hotová, až když víme, že <strong>dobrá data přijme</strong> a <strong>špatná odmítne</strong>. Obojí si vyzkoušíme.</p>
+<div class="panel">
+<h3>02_data.sql — data, která musí projít</h3>
+<pre><span class="k">USE</span> library;
+
+<span class="k">INSERT INTO</span> author (first_name, last_name) <span class="k">VALUES</span>
+  (<span class="s">'Karel'</span>, <span class="s">'Čapek'</span>), (<span class="s">'Josef'</span>, <span class="s">'Čapek'</span>), (<span class="s">'Božena'</span>, <span class="s">'Němcová'</span>);
+
+<span class="k">INSERT INTO</span> book (isbn, title, publication_year) <span class="k">VALUES</span>
+  (<span class="s">'978-80-7335-112-3'</span>, <span class="s">'Ze života hmyzu'</span>, <span class="n">2010</span>),
+  (<span class="s">'978-80-242-8840-5'</span>, <span class="s">'Krakatit'</span>,        <span class="n">2022</span>),
+  (<span class="s">'80-85865-44-X'</span>,     <span class="s">'Babička'</span>,         <span class="k">NULL</span>);   <span class="c">-- rok neznáme (R1)</span>
+
+<span class="k">INSERT INTO</span> book_author (book_id, author_id, author_order) <span class="k">VALUES</span>
+  (<span class="n">1</span>, <span class="n">1</span>, <span class="n">1</span>), (<span class="n">1</span>, <span class="n">2</span>, <span class="n">2</span>),    <span class="c">-- Ze života hmyzu: bratři Čapkové</span>
+  (<span class="n">2</span>, <span class="n">1</span>, <span class="n">1</span>), (<span class="n">3</span>, <span class="n">3</span>, <span class="n">1</span>);
+
+<span class="k">INSERT INTO</span> reader (card_number, first_name, last_name, email, registration_date) <span class="k">VALUES</span>
+  (<span class="s">'00012345'</span>, <span class="s">'Jana'</span>, <span class="s">'Nováková'</span>, <span class="s">'jana@example.cz'</span>, <span class="s">'2025-09-01'</span>),
+  (<span class="s">'00012346'</span>, <span class="s">'Petr'</span>, <span class="s">'Svoboda'</span>,  <span class="k">NULL</span>,              <span class="s">'2025-09-01'</span>);
+
+<span class="k">INSERT INTO</span> loan (reader_id, book_id, loan_date, due_date, return_date) <span class="k">VALUES</span>
+  (<span class="n">1</span>, <span class="n">2</span>, <span class="s">'2026-11-02'</span>, <span class="s">'2026-11-30'</span>, <span class="s">'2026-11-20'</span>),
+  (<span class="n">2</span>, <span class="n">1</span>, <span class="s">'2026-11-15'</span>, <span class="s">'2026-12-13'</span>, <span class="k">NULL</span>),          <span class="c">-- ještě nevráceno</span>
+  (<span class="n">1</span>, <span class="n">2</span>, <span class="s">'2026-11-25'</span>, <span class="s">'2026-12-23'</span>, <span class="k">NULL</span>);          <span class="c">-- tutéž knihu podruhé (R5)</span></pre>
+<h3 style="margin-top:18px">Ověřovací dotaz</h3>
+<pre><span class="c">-- Kdo má právě půjčenou jakou knihu a kdo ji napsal?</span>
+<span class="k">SELECT</span> r.last_name, b.title, l.due_date,
+       GROUP_CONCAT(a.last_name <span class="k">ORDER BY</span> ba.author_order <span class="k">SEPARATOR</span> <span class="s">', '</span>) <span class="k">AS</span> authors
+<span class="k">FROM</span> loan l
+<span class="k">JOIN</span> reader r       <span class="k">ON</span> r.id = l.reader_id
+<span class="k">JOIN</span> book b         <span class="k">ON</span> b.id = l.book_id
+<span class="k">JOIN</span> book_author ba <span class="k">ON</span> ba.book_id = b.id
+<span class="k">JOIN</span> author a       <span class="k">ON</span> a.id = ba.author_id
+<span class="k">WHERE</span> l.return_date <span class="k">IS NULL</span>
+<span class="k">GROUP BY</span> l.id, r.last_name, b.title, l.due_date;</pre>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>03_tests.sql — data, která musí selhat</h3>
+<p>Každý příkaz spusť <strong>samostatně</strong>. Chyba je tady <strong>dobrá zpráva</strong> — databáze nás chrání. Pokud některý příkaz projde, máš v návrhu díru.</p>
+<div class="table-wrap"><table>
+<tr><th>Test</th><th>Příkaz</th><th>Očekávaná chyba</th></tr>
+<tr><td>referenční integrita</td><td><code>INSERT INTO loan (reader_id, book_id, loan_date, due_date) VALUES (1, 99, '2026-12-01', '2026-12-29');</code></td><td><span class="err">#1452 Cannot add or update a child row: a foreign key constraint fails (… fk_loan_book …)</span></td></tr>
+<tr><td>RESTRICT</td><td><code>DELETE FROM book WHERE id = 2;</code></td><td><span class="err">#1451 Cannot delete or update a parent row: a foreign key constraint fails</span></td></tr>
+<tr><td>UNIQUE</td><td><code>INSERT INTO reader (card_number, first_name, last_name, registration_date) VALUES ('00012345', 'Eva', 'Malá', '2026-12-01');</code></td><td><span class="err">#1062 Duplicate entry '00012345' for key 'uq_reader_card'</span></td></tr>
+<tr><td>NOT NULL</td><td><code>INSERT INTO book (isbn, title) VALUES ('978-80-000-0000-0', NULL);</code></td><td><span class="err">#1048 Column 'title' cannot be null</span></td></tr>
+<tr><td>CHECK</td><td><code>INSERT INTO loan (reader_id, book_id, loan_date, due_date) VALUES (1, 3, '2026-12-10', '2026-12-01');</code></td><td><span class="err">MariaDB: #4025 CONSTRAINT `chk_loan_due` failed for `library`.`loan`
+MySQL:   #3819 Check constraint 'chk_loan_due' is violated.</span></td></tr>
+<tr><td>CHECK (rozsah)</td><td><code>INSERT INTO book (isbn, title, publication_year) VALUES ('978-80-111-1111-1', 'Test', 1200);</code></td><td><span class="err">#4025 / #3819 … chk_book_year …</span></td></tr>
+<tr><td>CASCADE</td><td><code>DELETE FROM book WHERE id = 3;</code> pak <code>SELECT * FROM book_author;</code></td><td><span class="yes">projde</span> — kniha 3 nemá výpůjčky; její řádek v <code>book_author</code> zmizí automaticky</td></tr>
+</table></div>
+</div>
+<div class="callout yellow"><strong>Pozor na <code>sql_mode</code>:</strong> pokud server <strong>není</strong> v přísném režimu (<code>STRICT_TRANS_TABLES</code>), MySQL / MariaDB někdy chybu nevyhodí, ale hodnotu „opraví“ (zkrátí text, záporné číslo do <code>UNSIGNED</code> změní na 0) a vypíše jen varování. Režim ověříš dotazem <code>SELECT @@sql_mode;</code> — XAMPP má přísný režim ve výchozím nastavení zapnutý.</div>
+</section>
+
+<!-- ================================================================ ROUNDTRIP -->
+<section id="roundtrip">
+<div class="eyebrow">ÚDRŽBA</div><h2>Když se zadání změní</h2>
+<p class="lead">Databáze žije. Zadavatel přijde s novým požadavkem (třeba žánry z úkolu v kapitole 5) a my musíme strukturu změnit — model, skript i server musí zůstat v souladu.</p>
+<div class="grid3">
+<div class="card"><span class="badge">Během vývoje</span><h4>Uprav model a vygeneruj znovu</h4><p>Dokud v databázi nejsou ostrá data: změň model ve Workbench → znovu <em>Forward Engineer</em> → znovu spusť skript (díky <code>DROP DATABASE IF EXISTS</code> vznikne vše načisto) → nahraj testovací data.</p></div>
+<div class="card yellow"><span class="badge yellow">S ostrými daty</span><h4>ALTER TABLE</h4><p>Databázi s daty už mazat nesmíme. Změny zapíšeme jako migrační skript s <code>ALTER TABLE … ADD COLUMN …</code> / <code>CREATE TABLE genre …</code>. Workbench umí rozdíl vygenerovat sám: <span class="menu">Database <i>›</i> Synchronize Model…</span></p></div>
+<div class="card green"><span class="badge green">Opačný směr</span><h4>Reverse Engineer</h4><p>Máš databázi, ale ne model? <span class="menu">Database <i>›</i> Reverse Engineer…</span> (<kbd>Ctrl</kbd>+<kbd>R</kbd>) se připojí k serveru a z tabulek a cizích klíčů nakreslí EER diagram. Hodí se i ke kontrole: odpovídá výsledek tvému návrhu?</p></div>
+</div>
+</section>
+
+<!-- ================================================================ ERRORS -->
+<section id="errors">
+<div class="eyebrow">POZOR NA TO</div><h2>Časté chyby a jejich řešení</h2>
+<div class="panel"><div class="table-wrap"><table>
+<tr><th>Chyba</th><th>Příčina</th><th>Řešení</th></tr>
+<tr><td><span class="err">#1064 … near 'VISIBLE'</span></td><td>skript z Workbench pro MySQL 8 spouštíš na MariaDB</td><td>cílová verze modelu 5.7, nebo smazat <code>VISIBLE</code></td></tr>
+<tr><td><span class="err">#1005 Can't create table … (errno: 150 "Foreign key constraint is incorrectly formed")</span></td><td>cizí klíč a odkazovaný sloupec mají jiný typ (<code>INT</code> vs. <code>INT UNSIGNED</code>), odkazovaná tabulka ještě neexistuje, nebo odkazovaný sloupec není klíč</td><td>sjednotit typy; vytvořit rodiče dřív než dítě; odkazovat na PK</td></tr>
+<tr><td><span class="err">#1452 Cannot add or update a child row</span></td><td>vkládáš odkaz na neexistující řádek (často špatné pořadí <code>INSERT</code>)</td><td>nejdřív vložit rodiče (<code>reader</code>, <code>book</code>), pak děti (<code>loan</code>)</td></tr>
+<tr><td><span class="err">#1451 Cannot delete or update a parent row</span></td><td>mažeš rodiče, na kterého odkazují děti (<code>RESTRICT</code>)</td><td>to je správně! Nejdřív smazat děti, nebo zvážit <code>CASCADE</code></td></tr>
+<tr><td><span class="err">#1062 Duplicate entry</span></td><td>porušení <code>PRIMARY KEY</code> nebo <code>UNIQUE</code></td><td>opravit data; při opakovaném importu nejdřív smazat databázi</td></tr>
+<tr><td><span class="err">#1007 Can't create database 'library'; database exists</span></td><td>skript bez <code>DROP … IF EXISTS</code> spuštěn podruhé</td><td>přidat <code>DROP DATABASE IF EXISTS</code> nebo <code>CREATE … IF NOT EXISTS</code></td></tr>
+<tr><td>„Čapek“ se zobrazí jako „ÄŚapek“</td><td>soubor uložen v jiném kódování, nebo databáze v <code>latin1</code></td><td>skript ukládat v UTF-8; <code>CHARACTER SET utf8mb4</code> u databáze</td></tr>
+<tr><td>cizí klíč „nefunguje“, smazání rodiče projde</td><td>tabulka je <code>ENGINE = MyISAM</code></td><td>vždy <code>ENGINE = InnoDB</code></td></tr>
+<tr><td>CHECK se nekontroluje</td><td>MySQL starší než 8.0.16 omezení <code>CHECK</code> jen přečte a ignoruje</td><td>MySQL 8.0.16+ nebo MariaDB 10.2+ (XAMPP splňuje)</td></tr>
+</table></div></div>
+</section>
+
+<!-- ================================================================ TASK -->
+<section id="task">
+<div class="eyebrow">PROCVIČENÍ</div><h2>Úkol: databáze GYM na serveru</h2>
+<p class="lead">Vezmi svůj E-R diagram <strong>gym</strong> (procvičení ke kapitole 5) a relační schéma (úkol z kapitoly 6) a projdi kroky 4–7 až k fungující databázi v XAMPP.</p>
+<div class="panel">
+<h3>Odevzdáváš</h3>
+<ul class="check">
+<li><code>gym.mwb</code> — model ve Workbench se všemi tabulkami, typy, příznaky a vztahy (notace Crow's foot)</li>
+<li><code>gym.sql</code> — upravený CREATE skript: <code>DROP DATABASE IF EXISTS</code>, <code>utf8mb4_czech_ci</code>, <code>InnoDB</code>, pojmenované cizí klíče s referenčními akcemi, všechna <code>CHECK</code> omezení, komentáře s odkazy na R1–R8</li>
+<li><code>gym_data.sql</code> — alespoň 3 řádky v každé tabulce, včetně hodnot <code>NULL</code> tam, kde je zadání dovoluje</li>
+<li><code>gym_tests.sql</code> — alespoň 5 příkazů, které <strong>musí selhat</strong> (FK, UNIQUE, NOT NULL, 2× CHECK), u každého v komentáři očekávaná chyba</li>
+<li>snímek obrazovky z phpMyAdmin <strong>Návrhář</strong> s tabulkami a vazbami</li>
+</ul>
+<details>
+<summary>Zobrazit vzorový CREATE skript gym.sql</summary>
+<pre><span class="k">DROP DATABASE IF EXISTS</span> gym;
+<span class="k">CREATE DATABASE</span> gym <span class="k">CHARACTER SET</span> utf8mb4 <span class="k">COLLATE</span> utf8mb4_czech_ci;
+<span class="k">USE</span> gym;
+
+<span class="k">CREATE TABLE</span> member (                                   <span class="c">-- R1</span>
+  id           <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL AUTO_INCREMENT</span>,
+  card_number  <span class="t">CHAR(10)</span>     <span class="k">NOT NULL</span>,
+  first_name   <span class="t">VARCHAR(50)</span>  <span class="k">NOT NULL</span>,
+  last_name    <span class="t">VARCHAR(50)</span>  <span class="k">NOT NULL</span>,
+  birth_date   <span class="t">DATE</span>         <span class="k">NOT NULL</span>,
+  phone        <span class="t">VARCHAR(20)</span>  <span class="k">NULL</span>,
+  <span class="k">PRIMARY KEY</span> (id),
+  <span class="k">CONSTRAINT</span> uq_member_card <span class="k">UNIQUE</span> (card_number)
+) <span class="k">ENGINE</span> = InnoDB;
+
+<span class="k">CREATE TABLE</span> trainer (                                  <span class="c">-- R2</span>
+  id          <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL AUTO_INCREMENT</span>,
+  first_name  <span class="t">VARCHAR(50)</span>  <span class="k">NOT NULL</span>,
+  last_name   <span class="t">VARCHAR(50)</span>  <span class="k">NOT NULL</span>,
+  email       <span class="t">VARCHAR(255)</span> <span class="k">NOT NULL</span>,
+  <span class="k">PRIMARY KEY</span> (id),
+  <span class="k">CONSTRAINT</span> uq_trainer_email  <span class="k">UNIQUE</span> (email),
+  <span class="k">CONSTRAINT</span> chk_trainer_email <span class="k">CHECK</span> (email <span class="k">LIKE</span> <span class="s">'%_@_%'</span>)
+) <span class="k">ENGINE</span> = InnoDB;
+
+<span class="k">CREATE TABLE</span> room (                                     <span class="c">-- R3</span>
+  id        <span class="t">INT UNSIGNED</span>      <span class="k">NOT NULL AUTO_INCREMENT</span>,
+  name      <span class="t">VARCHAR(50)</span>       <span class="k">NOT NULL</span>,
+  capacity  <span class="t">SMALLINT UNSIGNED</span> <span class="k">NOT NULL</span>,
+  <span class="k">PRIMARY KEY</span> (id),
+  <span class="k">CONSTRAINT</span> uq_room_name      <span class="k">UNIQUE</span> (name),
+  <span class="k">CONSTRAINT</span> chk_room_capacity <span class="k">CHECK</span> (capacity &gt;= <span class="n">1</span>)
+) <span class="k">ENGINE</span> = InnoDB;
+
+<span class="k">CREATE TABLE</span> lesson (                                   <span class="c">-- R4, R5</span>
+  id          <span class="t">INT UNSIGNED</span>         <span class="k">NOT NULL AUTO_INCREMENT</span>,
+  trainer_id  <span class="t">INT UNSIGNED</span>         <span class="k">NOT NULL</span>,
+  room_id     <span class="t">INT UNSIGNED</span>         <span class="k">NOT NULL</span>,
+  name        <span class="t">VARCHAR(100)</span>         <span class="k">NOT NULL</span>,
+  start_at    <span class="t">DATETIME</span>             <span class="k">NOT NULL</span>,
+  end_at      <span class="t">DATETIME</span>             <span class="k">NOT NULL</span>,
+  price       <span class="t">DECIMAL(7,2)</span>          <span class="k">NOT NULL</span>,
+  <span class="k">PRIMARY KEY</span> (id),
+  <span class="k">CONSTRAINT</span> chk_lesson_time  <span class="k">CHECK</span> (end_at &gt; start_at),
+  <span class="k">CONSTRAINT</span> chk_lesson_price <span class="k">CHECK</span> (price &gt;= <span class="n">0</span>),
+  <span class="k">CONSTRAINT</span> fk_lesson_trainer <span class="k">FOREIGN KEY</span> (trainer_id)
+    <span class="k">REFERENCES</span> trainer (id) <span class="k">ON DELETE RESTRICT ON UPDATE CASCADE</span>,
+  <span class="k">CONSTRAINT</span> fk_lesson_room <span class="k">FOREIGN KEY</span> (room_id)
+    <span class="k">REFERENCES</span> room (id)    <span class="k">ON DELETE RESTRICT ON UPDATE CASCADE</span>
+) <span class="k">ENGINE</span> = InnoDB;
+
+<span class="k">CREATE TABLE</span> reservation (                              <span class="c">-- R6 (rozklad M:N)</span>
+  member_id      <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL</span>,
+  lesson_id      <span class="t">INT UNSIGNED</span> <span class="k">NOT NULL</span>,
+  registered_at  <span class="t">DATETIME</span>     <span class="k">NOT NULL</span>,
+  attended       <span class="t">BOOLEAN</span>      <span class="k">NULL</span>,                 <span class="c">-- NULL = lekce ještě neproběhla</span>
+  <span class="k">PRIMARY KEY</span> (member_id, lesson_id),                 <span class="c">-- „nejvýše jednou“</span>
+  <span class="k">CONSTRAINT</span> fk_reservation_member <span class="k">FOREIGN KEY</span> (member_id)
+    <span class="k">REFERENCES</span> member (id) <span class="k">ON DELETE CASCADE ON UPDATE CASCADE</span>,
+  <span class="k">CONSTRAINT</span> fk_reservation_lesson <span class="k">FOREIGN KEY</span> (lesson_id)
+    <span class="k">REFERENCES</span> lesson (id) <span class="k">ON DELETE CASCADE ON UPDATE CASCADE</span>
+) <span class="k">ENGINE</span> = InnoDB;
+
+<span class="c">-- R7 (počet přihlášek ≤ kapacita sálu) nelze vyjádřit CHECKem – textové omezení.</span></pre>
+<p class="muted">Název vazební tabulky (<code>reservation</code>, <code>registration</code>, <code>member_lesson</code>…) i referenční akce u přihlášek jsou na tobě — podstatné je umět je obhájit. <code>BOOLEAN</code> je v MySQL / MariaDB synonymum pro <code>TINYINT(1)</code>.</p>
+</details>
+</div>
+
+<div class="panel" style="margin-top:20px">
+<h3>Kontrolní otázky</h3>
+<details><summary>1. Čím se liší konceptuální, logický a fyzický model?</summary><p>Konceptuální (E-R) popisuje, co evidujeme, bez ohledu na technologii. Logický (relační schéma) určuje tabulky, klíče a vazby v relačním modelu. Fyzický doplňuje vše specifické pro konkrétní DBMS: datové typy, engine, znakovou sadu, indexy, referenční akce.</p></details>
+<details><summary>2. Co je forward a co reverse engineering?</summary><p>Forward engineering vytvoří z modelu SQL skript nebo přímo databázi. Reverse engineering z existující databáze vytvoří model (diagram).</p></details>
+<details><summary>3. Proč používáme ENGINE = InnoDB?</summary><p>Jen InnoDB (z běžných úložišť) podporuje cizí klíče a transakce. MyISAM by cizí klíče ignoroval a referenční integrita by nefungovala.</p></details>
+<details><summary>4. Proč skript z Workbench padá v XAMPP na slově VISIBLE?</summary><p>XAMPP obsahuje MariaDB, která klíčové slovo VISIBLE u indexů (novinka MySQL 8) nezná. Řešením je nastavit v modelu cílovou verzi MySQL 5.7, nebo slovo ze skriptu odstranit.</p></details>
+<details><summary>5. Co znamená chyba errno 150 při vytváření tabulky?</summary><p>Cizí klíč je špatně definovaný — nejčastěji se liší datový typ (např. chybí UNSIGNED), odkazovaná tabulka ještě neexistuje, nebo odkazovaný sloupec není klíč.</p></details>
+<details><summary>6. Proč má být CREATE skript opakovatelný a proč ho udržovat v souboru?</summary><p>Aby šla databáze kdykoli a kdekoli vytvořit znovu se stejným výsledkem. Soubor je zároveň dokumentace, dá se verzovat v Gitu a odevzdat.</p></details>
+<details><summary>7. Proč testujeme i příkazy, které mají selhat?</summary><p>Tím ověříme, že databáze opravdu vynucuje pravidla ze zadání (FK, UNIQUE, NOT NULL, CHECK). Pokud by chybný příkaz prošel, v návrhu chybí omezení.</p></details>
+</div>
+
+<div class="callout green" style="margin-top:22px"><strong>Shrnutí:</strong> <code>požadavky → E-R → relační schéma (3NF) → fyzický model ve Workbench → Forward Engineer → úprava skriptu ve VS Code (CHECK, VISIBLE) → spuštění v phpMyAdmin / VS Code → testovací data → testy, které musí selhat</code>. Model, skript a databáze musí vždy říkat totéž.</div>
+</section>
+
+<footer>Výukový materiál • Databáze • 2. ročník • Kapitola 8 — Od návrhu k databázi na serveru</footer>
+</main>
+<script>
+const links=[...document.querySelectorAll('nav a')], sections=[...document.querySelectorAll('main section[id]')];
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{
+ if(e.isIntersecting) links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id));
+}),{rootMargin:'-22% 0px -68% 0px'});
+sections.forEach(s=>obs.observe(s));
+links.forEach(a=>a.addEventListener('click',()=>{if(innerWidth<=1000)document.querySelector('aside').style.display='none'}));
+document.getElementById('copySql').addEventListener('click',()=>{
+ const txt=document.getElementById('libSql').innerText, msg=document.getElementById('copyMsg');
+ (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>msg.textContent='Zkopírováno ✓',()=>{
+  const r=document.createRange();r.selectNodeContents(document.getElementById('libSql'));const s=getSelection();s.removeAllRanges();s.addRange(r);msg.textContent='Označeno — stiskni Ctrl+C';
+ });
+});
+</script>
+</body>
+</html>

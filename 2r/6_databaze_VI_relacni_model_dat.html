@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relační model dat</title>
+<meta name="description" content="Výuková prezentace o relačním modelu dat: relace a tabulka, schéma relace, atribut, doména, n-tice (záznam), údaj, stupeň a kardinalita, vlastnosti relace, NULL, klíče (kandidátní, primární, cizí), integritní pravidla, zápis relačního schématu a převod E-R diagramu na tabulky na příkladu LIBRARY.">
+<style>
+:root{
+  --bg:#062b35;--bg2:#08495a;--panel:rgba(2,22,28,.58);--panel2:rgba(3,31,39,.82);
+  --text:#f7fbfc;--muted:rgba(247,251,252,.68);--cyan:#49dfff;--yellow:#ffd447;
+  --green:#a8d65c;--purple:#c99aff;--red:#ff7d7d;--sidebar:285px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Arial,Helvetica,sans-serif;color:var(--text);background:linear-gradient(160deg,var(--bg),var(--bg2)) fixed;line-height:1.62}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:
+radial-gradient(circle at 78% 5%,rgba(73,223,255,.12),transparent 28%),
+radial-gradient(circle at 15% 72%,rgba(168,214,92,.08),transparent 26%)}
+aside{position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:28px 22px;background:rgba(1,16,21,.82);backdrop-filter:blur(16px);z-index:10;overflow-y:auto}
+main{margin-left:var(--sidebar);max-width:1320px;padding:42px 48px 70px}
+.logo{display:flex;align-items:center;gap:13px;text-decoration:none;color:#fff;margin-bottom:30px}
+.logo svg{width:48px;height:42px}.logo b{font-size:13px;line-height:1.25;letter-spacing:.04em}.logo span{color:var(--cyan)}
+.nav-title{font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:700;margin-bottom:13px}
+nav ul{list-style:none}nav li{margin-bottom:2px}
+nav a{display:flex;gap:10px;align-items:center;text-decoration:none;color:rgba(255,255,255,.67);padding:6px 10px;border-left:3px solid transparent;font-size:13px;font-weight:700}
+nav a:hover,nav a.active{color:#fff;background:rgba(73,223,255,.09);border-left-color:var(--cyan)}
+nav a .ic{width:18px;text-align:center;flex:none}
+.side-note{margin-top:22px;color:rgba(255,255,255,.42);font-size:11px}
+section{scroll-margin-top:25px;margin-bottom:82px}
+.hero{min-height:76vh;display:flex;align-items:center}.hero-inner{max-width:1000px}
+.eyebrow{color:var(--cyan);font-size:12px;text-transform:uppercase;letter-spacing:.16em;font-weight:800}
+h1{font-size:clamp(42px,6vw,78px);line-height:1.02;letter-spacing:-.045em;margin:9px 0 22px}
+h1 em{font-style:normal;color:var(--yellow)}
+h2{font-size:clamp(30px,4vw,46px);line-height:1.12;letter-spacing:-.03em;margin:6px 0 18px}
+h3{font-size:21px;line-height:1.25;margin-bottom:9px}
+h4{font-size:16px;margin-bottom:6px}
+p{margin-bottom:14px}.lead{font-size:20px;line-height:1.7;font-weight:300;max-width:980px}
+.muted{color:var(--muted)}strong{font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:25px}.chip{padding:7px 12px;background:rgba(255,255,255,.07);font-size:12px;font-weight:700}
+.panel{background:var(--panel);backdrop-filter:blur(10px);padding:27px;box-shadow:0 14px 38px rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.05)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:rgba(1,20,26,.42);padding:20px;border-top:3px solid var(--cyan);height:100%}
+.card.yellow{border-color:var(--yellow)}.card.green{border-color:var(--green)}.card.purple{border-color:var(--purple)}.card.red{border-color:var(--red)}
+.callout{margin-top:20px;padding:15px 18px;border-left:4px solid var(--cyan);background:rgba(73,223,255,.065)}
+.callout.yellow{border-color:var(--yellow);background:rgba(255,212,71,.07)}
+.callout.green{border-color:var(--green);background:rgba(168,214,92,.07)}
+.callout.purple{border-color:var(--purple);background:rgba(201,154,255,.07)}
+.callout.red{border-color:var(--red);background:rgba(255,125,125,.07)}
+.badge{display:inline-block;font-size:10px;text-transform:uppercase;letter-spacing:.09em;font-weight:800;padding:4px 7px;margin-bottom:8px;background:rgba(73,223,255,.12);color:var(--cyan)}
+.badge.yellow{color:var(--yellow);background:rgba(255,212,71,.12)}.badge.green{color:var(--green);background:rgba(168,214,92,.12)}.badge.purple{color:var(--purple);background:rgba(201,154,255,.12)}.badge.red{color:var(--red);background:rgba(255,125,125,.12)}
+ul{list-style:none;margin:8px 0}li{position:relative;padding:5px 0 5px 22px}li:before{content:"";position:absolute;left:2px;top:14px;width:8px;height:8px;background:var(--yellow);clip-path:polygon(0 0,100% 50%,0 100%,22% 50%)}
+nav li{padding:0}nav li:before{display:none}
+code,.code{font-family:Consolas,monospace;color:#ffe98d;background:rgba(0,0,0,.25);padding:2px 5px}
+.flow{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr 40px 1fr;align-items:center;gap:5px;margin:25px 0}.flowbox{text-align:center;padding:15px 8px;background:rgba(0,15,20,.56);border-top:3px solid var(--cyan);font-weight:800}.flowbox small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:4px}.flowbox.on{background:rgba(73,223,255,.16);border-top-color:var(--yellow)}.arrow{text-align:center;color:var(--yellow);font-size:25px}
+.step-list{display:grid;gap:14px}.step{display:grid;grid-template-columns:54px 1fr;gap:16px;align-items:start}.num{width:45px;height:45px;display:grid;place-items:center;background:var(--cyan);color:#03303a;font-weight:900;font-size:19px}
+.minmax{font-family:Consolas,monospace;color:var(--green);font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:rgba(0,15,20,.78);color:var(--cyan);text-align:left;text-transform:uppercase;letter-spacing:.08em;font-size:11px;padding:12px}td{padding:12px;background:rgba(255,255,255,.025);vertical-align:top;border-bottom:1px solid rgba(255,255,255,.06)}
+td.num-col{font-family:Consolas,monospace;white-space:nowrap}
+.table-wrap{overflow-x:auto}
+footer{padding:24px 0;color:var(--muted);font-size:11px;border-top:1px solid rgba(255,255,255,.08)}
+/* ER diagramy */
+.diagram{overflow-x:auto;margin:18px 0;border:1px solid rgba(255,255,255,.07)}
+.diagram svg{display:block;width:100%;height:auto;min-width:720px}
+.erd text{font-family:Arial,Helvetica,sans-serif}.erd .mono{font-family:Consolas,monospace}
+.grid2>*,.grid3>*,.grid4>*{min-width:0}
+.diagram-cap{font-size:13px;color:var(--muted);margin-top:-8px;margin-bottom:14px}
+/* kód */
+pre{font-family:Consolas,monospace;background:rgba(0,0,0,.34);padding:16px 18px;overflow:auto;font-size:13.5px;line-height:1.55;color:#e8f6f9;border-left:3px solid var(--cyan);margin:12px 0}
+pre.bad{border-left-color:var(--red)}pre.good{border-left-color:var(--green)}
+pre .k{color:var(--cyan);font-weight:700}pre .c{color:rgba(247,251,252,.48)}pre .s{color:var(--green)}pre .e{color:var(--red)}pre .n{color:var(--yellow)}pre .ok{color:var(--green)}
+.flag{display:inline-block;font-family:Consolas,monospace;font-weight:800;font-size:12px;padding:2px 7px;margin:1px 2px 1px 0;background:rgba(255,255,255,.07)}
+.f-pk{color:var(--yellow)}.f-fk{color:var(--cyan)}.f-nn{color:var(--green)}.f-uq{color:var(--purple)}.f-un{color:var(--cyan)}.f-ai{color:var(--cyan)}.f-zf{color:var(--cyan)}.f-chk{color:var(--red)}
+.sym{font-family:Consolas,monospace;font-weight:900;color:var(--yellow);font-size:18px;letter-spacing:.06em}
+.yes{color:var(--green);font-weight:800}.no{color:var(--red);font-weight:800}.half{color:var(--yellow);font-weight:800}
+details{margin-top:14px;background:rgba(0,15,20,.45);padding:14px 18px;border-left:3px solid var(--yellow)}
+summary{cursor:pointer;font-weight:800;color:var(--yellow)}
+details[open] summary{margin-bottom:10px}
+.prop{background:rgba(1,20,26,.42);padding:22px;border-top:3px solid var(--cyan);margin-bottom:18px}
+.prop h3{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.prop h3 .flag{font-size:13px}
+.prop .grid2{gap:14px}
+.mobile{display:none}
+@media(max-width:1000px){
+ aside{display:none}.mobile{display:flex;position:sticky;top:0;z-index:20;background:rgba(1,16,21,.94);padding:12px 15px;justify-content:space-between;align-items:center}.mobile .logo{margin:0}.mobile button{background:none;border:0;color:#fff;font-size:25px}
+ main{margin:0;padding:25px 15px 55px}.grid2,.grid3,.grid4{grid-template-columns:1fr}.flow{grid-template-columns:1fr;gap:7px}.arrow{transform:rotate(90deg)}.panel{padding:18px}.hero{min-height:72vh}.table-wrap table{min-width:700px}
+ .lead{font-size:18px}
+}
+/* anatomie relace */
+.anat-btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.anat-btns button{font:inherit;font-size:13px;font-weight:800;padding:8px 13px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;cursor:pointer}
+.anat-btns button.on{background:var(--cyan);color:#03303a;border-color:var(--cyan)}
+.rel{font-family:Consolas,monospace;font-size:14px}
+.rel caption{caption-side:top;text-align:left;padding:0 0 8px;color:var(--yellow);font-weight:800;font-size:15px}
+.rel td,.rel th{transition:background .2s,outline-color .2s;outline:2px solid transparent;outline-offset:-2px}
+.rel th{text-transform:none;letter-spacing:0;font-size:13px}
+.rel th small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+.rel.h-relation td,.rel.h-relation th{background:rgba(73,223,255,.13)}
+.rel.h-relation{outline:3px solid var(--cyan)}
+.rel.h-schema th{background:rgba(255,212,71,.22);color:#fff}
+.rel.h-attr .c-title{background:rgba(168,214,92,.22);outline-color:var(--green)}
+.rel.h-domain th.c-year small{color:var(--yellow);font-weight:800}
+.rel.h-domain .c-year{background:rgba(201,154,255,.2)}
+.rel.h-tuple tr.r2 td{background:rgba(255,212,71,.2);outline-color:var(--yellow)}
+.rel.h-value tr.r3 td.c-title{background:rgba(255,125,125,.28);outline-color:var(--red)}
+.rel.h-key .c-id,.rel.h-key .c-isbn{background:rgba(255,212,71,.18)}
+.rel.h-null tr.r4 td.c-year{background:rgba(255,125,125,.22);outline-color:var(--red)}
+.anat-out{margin-top:16px;min-height:96px;padding:16px 18px;border-left:4px solid var(--cyan);background:rgba(73,223,255,.065)}
+.anat-out h4{color:var(--cyan)}
+.null{color:var(--red);font-style:italic}
+.schema-line{font-family:Consolas,monospace;font-size:15px;padding:10px 14px;background:rgba(0,0,0,.28);margin:6px 0;line-height:1.7}
+.schema-line .pk{text-decoration:underline;color:var(--yellow);font-weight:800}
+.schema-line .fk{color:var(--cyan);font-style:italic}
+.schema-line .rn{color:#fff;font-weight:800}
+.mini td,.mini th{padding:7px 10px;font-size:13px}
+.mini{margin:10px 0}
+</style>
+</head>
+
+<body>
+<div class="mobile">
+<a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd447"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffe98d"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#49dfff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c5ee"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#bfe083"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a8d65c"/></svg><b>RELAČNÍ<br><span>MODEL DAT</span></b></a><button onclick="document.querySelector('aside').style.display='block'" aria-label="Menu">☰</button>
+</div>
+
+<aside>
+<a class="logo" href="#start"><svg viewBox="0 0 1000 866"><polygon points="0 0 500 0 500 188 326 188 0 0" fill="#ffd447"/><polygon points="0 0 326 188 413 339 250 433 0 0" fill="#ffe98d"/><polygon points="500 0 1000 0 674 188 500 188 500 0" fill="#49dfff"/><polygon points="674 188 1000 0 750 433 587 339 674 188" fill="#00c5ee"/><polygon points="250 433 413 339 500 490 500 866 250 433" fill="#bfe083"/><polygon points="500 490 587 339 750 433 500 866 500 490" fill="#a8d65c"/></svg><b>RELAČNÍ<br><span>MODEL DAT</span></b></a>
+<div class="nav-title">OBSAH</div>
+<nav><ul>
+<li><a class="active" href="#start"><span class="ic">⌂</span><span>Úvod</span></a></li>
+<li><a href="#idea"><span class="ic">💡</span><span>Myšlenka relačního modelu</span></a></li>
+<li><a href="#anatomy"><span class="ic">▦</span><span>Anatomie relace</span></a></li>
+<li><a href="#terms"><span class="ic">≡</span><span>Slovník pojmů</span></a></li>
+<li><a href="#domain"><span class="ic">D</span><span>Doména a atomicita</span></a></li>
+<li><a href="#rules"><span class="ic">✓</span><span>Vlastnosti relace</span></a></li>
+<li><a href="#null"><span class="ic">∅</span><span>Hodnota NULL</span></a></li>
+<li><a href="#keys"><span class="ic">🔑</span><span>Klíče</span></a></li>
+<li><a href="#integrity"><span class="ic">⛨</span><span>Integritní pravidla</span></a></li>
+<li><a href="#schema"><span class="ic">✎</span><span>Relační schéma</span></a></li>
+<li><a href="#er2rel"><span class="ic">⇄</span><span>Z E-R diagramu na tabulky</span></a></li>
+<li><a href="#ops"><span class="ic">σ</span><span>Operace s relacemi</span></a></li>
+<li><a href="#mistakes"><span class="ic">!</span><span>Časté omyly</span></a></li>
+<li><a href="#task"><span class="ic">?</span><span>Úkol a otázky</span></a></li>
+</ul></nav>
+<div class="side-note">Databáze • 2. ročník<br>Kapitola 6 • Relační model dat</div>
+</aside>
+
+<main>
+<!-- ================================================================ START -->
+<section id="start" class="hero">
+<div class="hero-inner">
+<div class="eyebrow">Databáze • logický návrh • relační model</div>
+<h1>Data jako<br><em>tabulky, které mají pravidla.</em></h1>
+<p class="lead">E-R diagram nám řekl, <strong>co</strong> chceme evidovat. Relační model říká, <strong>jak</strong> to uložit tak, aby to databázový systém pochopil: jako soustavu <strong>relací</strong> — tabulek, které musí dodržovat přesná pravidla. Naučíme se jejich jazyk: relace, atribut, doména, n-tice, údaj, klíč.</p>
+<div class="chips"><span class="chip">relace = tabulka</span><span class="chip">atribut = sloupec</span><span class="chip">n-tice = řádek</span><span class="chip">údaj = hodnota</span><span class="chip">doména</span><span class="chip">primární a cizí klíč</span><span class="chip">NULL</span><span class="chip">referenční integrita</span></div>
+<div class="callout yellow"><strong>Kde jsme:</strong> <code>analýza požadavků → konceptuální model (E-R) → <u>logický model (relační)</u> → fyzický model (MySQL)</code>. Dnešní kapitola je most mezi obrázkem a SQL.</div>
+</div>
+</section>
+
+<!-- ================================================================ IDEA -->
+<section id="idea">
+<div class="eyebrow">01 • MYŠLENKA</div><h2>Odkud se relační model vzal</h2>
+<p class="lead">V roce <strong>1970</strong> publikoval matematik <strong>Edgar F. Codd</strong> (IBM) článek o tom, jak ukládat data v podobě <strong>relací</strong> — pojmu z matematiky. Jeho nápad dodnes pohání MySQL, MariaDB, PostgreSQL, Oracle, SQL Server i SQLite.</p>
+<div class="grid3">
+<div class="card"><span class="badge">Před rokem 1970</span><h4>Data jako cesty</h4><p>Hierarchické a síťové databáze ukládaly záznamy propojené <strong>ukazateli</strong>. Program musel vědět, „kudy jít“ — změna struktury znamenala přepsat aplikaci.</p></div>
+<div class="card yellow"><span class="badge yellow">Coddův nápad</span><h4>Data jako hodnoty</h4><p>Všechno je v tabulkách a vazby se vyjadřují <strong>shodnými hodnotami</strong> (např. <code>loan.reader_id = reader.id</code>), ne ukazateli. Uživatel říká <em>co</em> chce, ne <em>jak</em> to najít.</p></div>
+<div class="card green"><span class="badge green">Dnes</span><h4>SQL</h4><p>Jazyk <strong>SQL</strong> je praktická podoba relačního modelu. Když píšeme <code>SELECT … FROM … WHERE</code>, pracujeme s relacemi a databáze sama vymyslí, jak data najít.</p></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Co je relace matematicky (stačí pochopit princip)</h3>
+<p>Máme množiny možných hodnot — <strong>domény</strong>. Například <code>D<sub>1</sub></code> = možná ID, <code>D<sub>2</sub></code> = možná příjmení, <code>D<sub>3</sub></code> = možné roky. <strong>Kartézský součin</strong> <code>D<sub>1</sub> × D<sub>2</sub> × D<sub>3</sub></code> jsou <em>všechny</em> myslitelné kombinace (1, „Čapek“, 1920), (1, „Čapek“, 1921)… <strong>Relace</strong> je jen ta jejich <strong>podmnožina</strong>, která odpovídá skutečnosti.</p>
+<div class="grid2">
+<div class="card purple"><h4>Matematika</h4><p><code>R ⊆ D<sub>1</sub> × D<sub>2</sub> × … × D<sub>n</sub></code><br>Relace je <strong>množina n-tic</strong>. Každá n-tice obsahuje jednu hodnotu z každé domény.</p></div>
+<div class="card"><h4>Lidsky</h4><p>Relace je <strong>tabulka</strong>, kde každý sloupec má pevný druh hodnot a každý řádek popisuje jednu skutečnou věc. Protože je to <strong>množina</strong>, nesmí se v ní nic opakovat a nezáleží na pořadí.</p></div>
+</div>
+</div>
+<div class="callout purple"><strong>Pozor na záměnu:</strong> „relace“ v relačním modelu znamená <strong>tabulku</strong>, ne vztah mezi tabulkami! Vztahy mezi tabulkami se v relačním modelu vyjadřují cizími klíči. (Slovo „relační“ tedy nepochází z toho, že by tabulky byly „v relaci“ mezi sebou.)</div>
+</section>
+
+<!-- ================================================================ ANATOMY -->
+<section id="anatomy">
+<div class="eyebrow">02 • ANATOMIE RELACE</div><h2>Rozeber si tabulku na části</h2>
+<p class="lead">Klikej na tlačítka a sleduj, která část relace <code>book</code> z databáze <strong>library</strong> se zvýrazní. Každý pojem má přesný význam — za chvíli je dáme do slovníku.</p>
+<div class="panel">
+<div class="anat-btns" id="anatBtns">
+<button data-h="relation">Relace</button>
+<button data-h="schema">Schéma relace</button>
+<button data-h="attr">Atribut</button>
+<button data-h="domain">Doména</button>
+<button data-h="tuple">N-tice (záznam)</button>
+<button data-h="value">Údaj (hodnota)</button>
+<button data-h="key">Klíč</button>
+<button data-h="null">NULL</button>
+<button data-h="degree">Stupeň a kardinalita</button>
+</div>
+<div class="table-wrap"><table class="rel" id="anatTable">
+<caption>book</caption>
+<tr><th class="c-id">id<small>INT UNSIGNED</small></th><th class="c-isbn">isbn<small>VARCHAR(17)</small></th><th class="c-title">title<small>VARCHAR(200)</small></th><th class="c-year">publication_year<small>SMALLINT 1450–2100</small></th></tr>
+<tr class="r1"><td class="c-id">1</td><td class="c-isbn">978-80-7335-112-3</td><td class="c-title">R.U.R.</td><td class="c-year">2010</td></tr>
+<tr class="r2"><td class="c-id">2</td><td class="c-isbn">978-80-204-3011-2</td><td class="c-title">Válka s mloky</td><td class="c-year">2014</td></tr>
+<tr class="r3"><td class="c-id">3</td><td class="c-isbn">978-80-242-8840-5</td><td class="c-title">Krakatit</td><td class="c-year">2022</td></tr>
+<tr class="r4"><td class="c-id">4</td><td class="c-isbn">80-85865-44-X</td><td class="c-title">Povídky z jedné kapsy</td><td class="c-year null">NULL</td></tr>
+<tr class="r5"><td class="c-id">5</td><td class="c-isbn">978-80-257-1499-3</td><td class="c-title">Bílá nemoc</td><td class="c-year">2016</td></tr>
+</table></div>
+<div class="anat-out" id="anatOut"><h4>Vyber pojem</h4><p>Kliknutím na tlačítko nahoře se zvýrazní odpovídající část tabulky a zobrazí se vysvětlení.</p></div>
+</div>
+</section>
+
+<!-- ================================================================ TERMS -->
+<section id="terms">
+<div class="eyebrow">03 • SLOVNÍK</div><h2>Jedna věc, čtyři jména</h2>
+<p class="lead">Teorie, SQL, E-R diagram a běžná řeč používají pro tytéž věci různá slova. V praxi se střídají — je dobré znát všechna a vědět, co k sobě patří.</p>
+<div class="panel"><div class="table-wrap"><table>
+<tr><th>Relační model</th><th>SQL / MySQL</th><th>E-R model</th><th>Běžně se říká</th><th>Příklad z library</th></tr>
+<tr><td><strong>relace</strong></td><td>tabulka (<code>TABLE</code>)</td><td>entitní typ <em>(obsah)</em></td><td>tabulka</td><td><code>book</code> se všemi knihami</td></tr>
+<tr><td><strong>schéma relace</strong></td><td>definice tabulky (<code>CREATE TABLE</code>)</td><td>obdélník s atributy</td><td>struktura, hlavička</td><td><code>book(id, isbn, title, publication_year)</code></td></tr>
+<tr><td><strong>atribut</strong></td><td>sloupec (<code>COLUMN</code>)</td><td>atribut</td><td>sloupec, pole</td><td><code>title</code></td></tr>
+<tr><td><strong>doména atributu</strong></td><td>datový typ + omezení (<code>NOT NULL</code>, <code>CHECK</code>)</td><td>datový typ atributu</td><td>„co tam smí být“</td><td>celá čísla 1450–2100</td></tr>
+<tr><td><strong>n-tice</strong> (tuple)</td><td>řádek (<code>ROW</code>)</td><td>entita (výskyt entitního typu)</td><td>záznam, věta</td><td>(3, '978-80-242-8840-5', 'Krakatit', 2022)</td></tr>
+<tr><td><strong>údaj</strong> (hodnota atributu)</td><td>hodnota v buňce</td><td>hodnota atributu</td><td>položka, buňka</td><td><code>'Krakatit'</code></td></tr>
+<tr><td><strong>stupeň</strong> (arita)</td><td>počet sloupců</td><td>počet atributů</td><td>šířka tabulky</td><td>4</td></tr>
+<tr><td><strong>kardinalita relace</strong></td><td><code>COUNT(*)</code></td><td>počet entit</td><td>počet řádků</td><td>5</td></tr>
+<tr><td><strong>primární klíč</strong></td><td><code>PRIMARY KEY</code></td><td>identifikátor (PK)</td><td>ID</td><td><code>id</code></td></tr>
+<tr><td><strong>cizí klíč</strong></td><td><code>FOREIGN KEY … REFERENCES</code></td><td>čára vztahu</td><td>odkaz</td><td><code>loan.book_id → book.id</code></td></tr>
+<tr><td><strong>relační schéma databáze</strong></td><td>databáze / schéma (<code>DATABASE</code>)</td><td>celý E-R diagram</td><td>struktura databáze</td><td>všech 5 tabulek <code>library</code></td></tr>
+</table></div></div>
+<div class="grid2" style="margin-top:20px">
+<div class="callout"><strong>Entita vs. entitní typ vs. relace:</strong> entitní typ <code>book</code> je „šablona“ (obdélník v diagramu). Jedna konkrétní kniha <em>Krakatit</em> je <strong>entita</strong>; v tabulce je to jedna <strong>n-tice</strong> (řádek). Relace <code>book</code> je množina všech těchto n-tic.</div>
+<div class="callout yellow"><strong>Kardinalita — dva významy!</strong> U vztahu v E-R diagramu je kardinalita poměr 1:1, 1:N, M:N. U relace znamená <strong>počet n-tic</strong> (řádků). Z kontextu je vždy jasné, o kterou jde.</div>
+</div>
+</section>
+
+<!-- ================================================================ DOMAIN -->
+<section id="domain">
+<div class="eyebrow">04 • DOMÉNA</div><h2>Doména: co smí v atributu být</h2>
+<p class="lead"><strong>Doména</strong> je množina všech přípustných hodnot atributu. Je to víc než datový typ — datový typ určuje <em>formát</em>, doména i <em>smysl</em>.</p>
+<div class="panel"><div class="table-wrap"><table>
+<tr><th>Atribut</th><th>Datový typ</th><th>Doména (slovy)</th><th>Jak ji vynutíme v MySQL</th></tr>
+<tr><td><code>book.publication_year</code></td><td><code>SMALLINT UNSIGNED</code></td><td>celé číslo od 1450 do 2100 nebo neznámo</td><td><code>CHECK (publication_year BETWEEN 1450 AND 2100)</code></td></tr>
+<tr><td><code>reader.card_number</code></td><td><code>CHAR(8)</code></td><td>přesně 8 znaků</td><td><code>CHAR(8)</code> + <code>CHECK (CHAR_LENGTH(card_number) = 8)</code></td></tr>
+<tr><td><code>reader.email</code></td><td><code>VARCHAR(255)</code></td><td>text obsahující zavináč, nebo neuvedeno</td><td><code>CHECK (email LIKE '%_@_%')</code>, bez <code>NOT NULL</code></td></tr>
+<tr><td><code>book_author.author_order</code></td><td><code>TINYINT UNSIGNED</code></td><td>pořadí 1, 2, 3, …</td><td><code>CHECK (author_order &gt;= 1)</code></td></tr>
+<tr><td><code>loan.book_id</code></td><td><code>INT UNSIGNED</code></td><td>ID <strong>existující</strong> knihy</td><td><code>FOREIGN KEY (book_id) REFERENCES book(id)</code></td></tr>
+<tr><td>(např.) <code>pupil.grade</code></td><td><code>TINYINT UNSIGNED</code></td><td>známka 1–5</td><td><code>CHECK (grade BETWEEN 1 AND 5)</code> nebo <code>ENUM</code></td></tr>
+</table></div></div>
+<div class="grid3" style="margin-top:20px">
+<div class="card"><h4>Stejný typ ≠ stejná doména</h4><p><code>book.publication_year</code> i <code>book_author.author_order</code> jsou celá čísla, ale porovnávat je nedává smysl. Doména říká, které hodnoty spolu <strong>souvisí</strong>.</p></div>
+<div class="card yellow"><h4>Cizí klíč sdílí doménu</h4><p><code>loan.book_id</code> má stejnou doménu jako <code>book.id</code>. Proto musí mít <strong>stejný datový typ</strong> — včetně <code>UNSIGNED</code>.</p></div>
+<div class="card green"><h4>Atomicita</h4><p>Hodnota z domény je <strong>atomická</strong> (nedělitelná) — jedna hodnota, ne seznam. V buňce nesmí být „Čapek, Hašek“ ani „Myš ×2, Klávesnice ×1“.</p></div>
+</div>
+<div class="callout red"><strong>Neatomické hodnoty — typické prohřešky:</strong> <code>authors = 'Karel Čapek, Josef Čapek'</code> (seznam), <code>name = 'Jana Nováková'</code>, když chceme řadit podle příjmení (složená hodnota), <code>phone = '777 123 456; 606 987 654'</code> (více telefonů). Řešení: rozdělit na více atributů, nebo zavést samostatnou tabulku. Tím se budeme podrobně zabývat v kapitole o <strong>normalizaci (1NF)</strong>.</div>
+</section>
+
+<!-- ================================================================ RULES -->
+<section id="rules">
+<div class="eyebrow">05 • VLASTNOSTI RELACE</div><h2>Šest pravidel, která tabulka v Excelu dodržovat nemusí</h2>
+<p class="lead">Relace není jen „nějaká tabulka“. Protože je to matematická <strong>množina n-tic</strong>, platí pro ni přísná pravidla.</p>
+<div class="grid3">
+<div class="card"><span class="badge">1</span><h4>Atomické hodnoty</h4><p>V každé buňce je nejvýše <strong>jedna</strong> hodnota z domény atributu. Žádné seznamy, žádné vnořené tabulky.</p></div>
+<div class="card yellow"><span class="badge yellow">2</span><h4>Žádné duplicitní řádky</h4><p>Množina nemůže obsahovat stejný prvek dvakrát. Každou n-tici musí jít <strong>odlišit</strong> — proto má každá relace klíč.</p></div>
+<div class="card green"><span class="badge green">3</span><h4>Na pořadí řádků nezáleží</h4><p>Řádky nemají „pořadové číslo“. Chceme-li pořadí, řekneme si o něj v dotazu: <code>ORDER BY</code>.</p></div>
+<div class="card purple"><span class="badge purple">4</span><h4>Na pořadí sloupců nezáleží</h4><p>Atributy rozlišujeme <strong>jménem</strong>, ne pozicí. Proto píšeme <code>INSERT INTO book (title, isbn) …</code> se seznamem sloupců.</p></div>
+<div class="card red"><span class="badge red">5</span><h4>Jedinečná jména atributů</h4><p>V jedné relaci nesmí být dva sloupce stejného jména. Ve <em>dvou</em> relacích ano — <code>book.id</code> a <code>reader.id</code> rozlišíme názvem tabulky.</p></div>
+<div class="card"><span class="badge">6</span><h4>Hodnoty ze své domény</h4><p>Všechny hodnoty ve sloupci patří do <strong>téže domény</strong>. Ve sloupci s rokem nemůže být jednou číslo a jednou „nevím“.</p></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Tohle relace není</h3>
+<div class="grid2">
+<div>
+<div class="table-wrap"><table class="mini">
+<tr><th>Kniha</th><th>Autor</th><th>Autor</th><th>Rok</th></tr>
+<tr><td>R.U.R.</td><td>Čapek</td><td></td><td>2010</td></tr>
+<tr><td>Ze života hmyzu</td><td>K. Čapek</td><td>J. Čapek</td><td>asi 1990</td></tr>
+<tr><td>R.U.R.</td><td>Čapek</td><td></td><td>2010</td></tr>
+<tr><td colspan="4" style="text-align:right;color:var(--muted)">Celkem: 3 knihy</td></tr>
+</table></div>
+</div>
+<div><ul>
+<li>dva sloupce se jménem <strong>Autor</strong> (pravidlo 5) — a co když bude mít kniha tři autory?</li>
+<li>„asi 1990“ není hodnota z domény roků (pravidlo 6)</li>
+<li>řádek R.U.R. je tam dvakrát a nejde je odlišit (pravidlo 2)</li>
+<li>„K. Čapek“ vs. „Čapek“ — tentýž autor zapsaný dvakrát jinak (chybí samostatná relace autorů)</li>
+<li>řádek „Celkem“ není n-tice o knize — výpočet patří do dotazu, ne do dat</li>
+</ul></div>
+</div>
+</div>
+</section>
+
+<!-- ================================================================ NULL -->
+<section id="null">
+<div class="eyebrow">06 • NULL</div><h2>Hodnota NULL: „nevím“ nebo „nemá“</h2>
+<p class="lead"><code>NULL</code> není nula, není prázdný text a není mezera. Je to <strong>značka</strong>, že údaj chybí — buď ho neznáme, nebo pro tento řádek nedává smysl.</p>
+<div class="grid3">
+<div class="card"><h4>Neznámá hodnota</h4><p><code>book.publication_year = NULL</code> — kniha nějaký rok vydání má, jen ho neznáme (R1).</p></div>
+<div class="card yellow"><h4>Hodnota zatím neexistuje</h4><p><code>loan.return_date = NULL</code> — kniha ještě nebyla vrácena (R6).</p></div>
+<div class="card green"><h4>Údaj nebyl uveden</h4><p><code>reader.email = NULL</code> — čtenář e-mail nemá nebo ho nechtěl uvést (R4).</p></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<div class="grid2">
+<div>
+<h3>NULL se nedá porovnat</h3>
+<p>Výsledek porovnání s <code>NULL</code> je <strong>UNKNOWN</strong> (neznámo), ne TRUE ani FALSE. Proto:</p>
+<pre class="bad"><span class="c">-- nefunguje: nevrátí nic, ani nevrácené výpůjčky</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> loan <span class="k">WHERE</span> return_date = <span class="k">NULL</span>;</pre>
+<pre class="good"><span class="c">-- správně</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> loan <span class="k">WHERE</span> return_date <span class="k">IS NULL</span>;</pre>
+</div>
+<div>
+<h3>Kdy NULL povolit</h3>
+<ul>
+<li>Jen když zadání říká, že údaj <strong>může chybět</strong> („nemusí“, „není znám“, „dokud…“).</li>
+<li>Primární klíč <strong>nikdy</strong> NULL být nesmí (entitní integrita).</li>
+<li>Cizí klíč smí být NULL, jen pokud je vztah <strong>nepovinný</strong> (v E-R kroužek <span class="sym">o</span> u „rodiče“).</li>
+<li>Zbytečné NULL komplikují dotazy — výchozí volba je <code>NOT NULL</code>.</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="callout yellow"><strong>Trojhodnotová logika:</strong> <code>NULL = NULL</code> je také UNKNOWN. Dvě neznámé hodnoty nemusí být stejné — nevíme to. Proto může sloupec s <code>UNIQUE</code> obsahovat více hodnot <code>NULL</code>.</div>
+</section>
+
+<!-- ================================================================ KEYS -->
+<section id="keys">
+<div class="eyebrow">07 • KLÍČE</div><h2>Klíč: jak poznat jednu n-tici mezi všemi</h2>
+<p class="lead">Protože se n-tice nesmí opakovat, vždy existuje kombinace atributů, která každý řádek <strong>jednoznačně určuje</strong>. Hledáme tu nejmenší a nejvhodnější.</p>
+<div class="panel">
+<h3>Příklad: relace reader</h3>
+<div class="table-wrap"><table class="mini">
+<tr><th>id</th><th>card_number</th><th>first_name</th><th>last_name</th><th>email</th><th>registration_date</th></tr>
+<tr><td>1</td><td>00012345</td><td>Jana</td><td>Nováková</td><td>jana@example.cz</td><td>2025-09-01</td></tr>
+<tr><td>2</td><td>00012346</td><td>Petr</td><td>Svoboda</td><td class="null">NULL</td><td>2025-09-01</td></tr>
+<tr><td>3</td><td>00012399</td><td>Jana</td><td>Nováková</td><td>j.novakova@example.cz</td><td>2026-02-14</td></tr>
+</table></div>
+<div class="step-list" style="margin-top:16px">
+<div class="step"><div class="num">1</div><div><h4>Superklíč</h4><p>Jakákoli množina atributů, která řádky jednoznačně odliší: <code>{id}</code>, <code>{id, first_name}</code>, <code>{card_number, last_name}</code>, <code>{id, card_number, email}</code>… Může obsahovat i atributy navíc.</p></div></div>
+<div class="step"><div class="num">2</div><div><h4>Kandidátní klíč</h4><p><strong>Minimální</strong> superklíč — nejde z něj nic odebrat, aniž by přestal fungovat. Tady: <code>{id}</code> a <code>{card_number}</code>. Kombinace <code>{first_name, last_name}</code> klíčem <strong>není</strong> (dvě Jany Novákové). <code>{email}</code> také ne — smí být NULL a nic nám nezaručuje jedinečnost.</p></div></div>
+<div class="step"><div class="num">3</div><div><h4>Primární klíč (PK)</h4><p>Jeden kandidátní klíč, který <strong>zvolíme</strong> jako hlavní identifikátor: <code>id</code>. Nesmí být NULL a neměl by se měnit.</p></div></div>
+<div class="step"><div class="num">4</div><div><h4>Alternativní klíč</h4><p>Ostatní kandidátní klíče, které nejsou primární: <code>card_number</code>. V SQL je zajistíme pomocí <code>UNIQUE</code> + <code>NOT NULL</code>.</p></div></div>
+</div>
+</div>
+<div class="grid3" style="margin-top:20px">
+<div class="card yellow"><span class="badge yellow">Přirozený klíč</span><h4>Má význam v realitě</h4><p>ISBN, rodné číslo, SPZ, číslo průkazu. <strong>Výhoda:</strong> už existuje. <strong>Nevýhoda:</strong> může se změnit, může chybět, bývá dlouhý, někdy je to citlivý údaj.</p></div>
+<div class="card"><span class="badge">Umělý (surrogate) klíč</span><h4>Číslo bez významu</h4><p><code>id INT UNSIGNED AUTO_INCREMENT</code>. Krátký, stabilní, nikdy se nemění. Proto ho v kurzu používáme jako PK; přirozené klíče hlídáme pomocí <code>UNIQUE</code>.</p></div>
+<div class="card purple"><span class="badge purple">Složený klíč</span><h4>Více atributů dohromady</h4><p><code>book_author(book_id, author_id)</code> — žádný z atributů sám řádek neurčuje, dvojice ano. Typické pro <strong>vazební tabulky</strong> po rozkladu M:N.</p></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Cizí klíč (FK) — vazba přes hodnoty</h3>
+<p><strong>Cizí klíč</strong> je atribut (nebo skupina atributů) jedné relace, jehož hodnoty se musí shodovat s hodnotou <strong>primárního (nebo kandidátního) klíče</strong> jiné relace. Tak relační model vyjadřuje vztahy.</p>
+<div class="grid2">
+<div class="table-wrap"><table class="mini">
+<caption style="caption-side:top;text-align:left;color:var(--yellow);font-weight:800;padding-bottom:6px">loan (dítě, odkazující)</caption>
+<tr><th>id</th><th style="color:var(--cyan)">reader_id ↗</th><th style="color:var(--cyan)">book_id ↗</th><th>loan_date</th><th>return_date</th></tr>
+<tr><td>1</td><td>1</td><td>3</td><td>2026-11-02</td><td>2026-11-20</td></tr>
+<tr><td>2</td><td>2</td><td>1</td><td>2026-11-15</td><td class="null">NULL</td></tr>
+<tr><td>3</td><td>1</td><td>3</td><td>2026-11-25</td><td class="null">NULL</td></tr>
+</table></div>
+<div class="table-wrap"><table class="mini">
+<caption style="caption-side:top;text-align:left;color:var(--yellow);font-weight:800;padding-bottom:6px">book (rodič, odkazovaná)</caption>
+<tr><th style="color:var(--yellow)">id 🔑</th><th>title</th></tr>
+<tr><td>1</td><td>R.U.R.</td></tr>
+<tr><td>2</td><td>Válka s mloky</td></tr>
+<tr><td>3</td><td>Krakatit</td></tr>
+</table></div>
+</div>
+<p class="muted" style="margin-top:10px">Výpůjčka 1 a 3 se týká knihy s <code>id = 3</code> (Krakatit) — tutéž knihu si čtenář 1 půjčil dvakrát. Výpůjčka s <code>book_id = 99</code> by byla chyba: kniha 99 neexistuje.</p>
+</div>
+</section>
+
+<!-- ================================================================ INTEGRITY -->
+<section id="integrity">
+<div class="eyebrow">08 • INTEGRITA</div><h2>Tři integritní pravidla relačního modelu</h2>
+<p class="lead">Integrita = data jsou <strong>správná a navzájem v souladu</strong>. Relační model definuje tři základní pravidla, která za nás hlídá databázový systém.</p>
+<div class="grid3">
+<div class="card"><span class="badge">Entitní integrita</span><h4>Každý řádek má identitu</h4><p>Primární klíč je <strong>jedinečný</strong> a <strong>nikdy NULL</strong>. Jinak bychom řádek nemohli najít ani na něj odkázat.</p><p><code>PRIMARY KEY (id)</code></p></div>
+<div class="card yellow"><span class="badge yellow">Doménová integrita</span><h4>Hodnoty patří do domény</h4><p>Každá hodnota odpovídá datovému typu a omezením atributu.</p><p><code>NOT NULL</code>, <code>CHECK</code>, <code>UNIQUE</code>, <code>DEFAULT</code></p></div>
+<div class="card green"><span class="badge green">Referenční integrita</span><h4>Odkazy nevedou do prázdna</h4><p>Hodnota cizího klíče je buď <strong>NULL</strong>, nebo se shoduje s existujícím klíčem odkazované relace.</p><p><code>FOREIGN KEY … REFERENCES …</code></p></div>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>Co když smažu rodiče? Referenční akce</h3>
+<p>Kdybychom smazali knihu, na kterou odkazují výpůjčky, vznikly by „osiřelé“ řádky. U cizího klíče proto určíme, co se má stát:</p>
+<div class="table-wrap"><table>
+<tr><th>Akce</th><th>Co udělá při <code>DELETE</code> / <code>UPDATE</code> rodiče</th><th>Kdy ji použít</th></tr>
+<tr><td><code>RESTRICT</code> / <code>NO ACTION</code></td><td>Operaci <strong>zakáže</strong>, dokud existují odkazující řádky. (V MySQL výchozí chování.)</td><td>Bezpečná volba: <code>loan → book</code> — knihu s historií výpůjček smazat nechceme.</td></tr>
+<tr><td><code>CASCADE</code></td><td>Smaže / upraví i odkazující řádky.</td><td>Části celku: smažu knihu → smažou se i její řádky v <code>book_author</code>.</td></tr>
+<tr><td><code>SET NULL</code></td><td>Cizí klíč v dětech nastaví na <code>NULL</code> (sloupec nesmí být <code>NOT NULL</code>).</td><td>Nepovinný vztah: zrušený třídní učitel → třída zatím bez třídního.</td></tr>
+</table></div>
+<pre><span class="k">FOREIGN KEY</span> (book_id) <span class="k">REFERENCES</span> book (id)
+    <span class="k">ON DELETE RESTRICT</span>   <span class="c">-- knihu s výpůjčkami nelze smazat</span>
+    <span class="k">ON UPDATE CASCADE</span>    <span class="c">-- změna id knihy se propíše do výpůjček</span></pre>
+</div>
+<div class="callout"><strong>Kromě toho existují i podniková (aplikační) pravidla</strong>, která relační model sám nevyjádří — třeba „knihu nesmí mít současně půjčenou dva čtenáři“ (B1 z kapitoly 5). Ta se hlídají triggerem nebo v aplikaci.</div>
+</section>
+
+<!-- ================================================================ SCHEMA -->
+<section id="schema">
+<div class="eyebrow">09 • ZÁPIS SCHÉMATU</div><h2>Relační schéma: celá databáze na pár řádcích</h2>
+<p class="lead">Logický model se často zapisuje <strong>textově</strong>. Primární klíč <u>podtrhneme</u>, cizí klíč označíme <em>kurzívou</em> nebo šipkou na odkazovanou relaci.</p>
+<div class="panel">
+<div class="schema-line"><span class="rn">author</span>(<span class="pk">id</span>, first_name, last_name)</div>
+<div class="schema-line"><span class="rn">book</span>(<span class="pk">id</span>, isbn, title, publication_year)</div>
+<div class="schema-line"><span class="rn">book_author</span>(<span class="pk"><span class="fk">book_id</span></span> → book, <span class="pk"><span class="fk">author_id</span></span> → author, author_order)</div>
+<div class="schema-line"><span class="rn">reader</span>(<span class="pk">id</span>, card_number, first_name, last_name, email, registration_date)</div>
+<div class="schema-line"><span class="rn">loan</span>(<span class="pk">id</span>, <span class="fk">reader_id</span> → reader, <span class="fk">book_id</span> → book, loan_date, due_date, return_date)</div>
+<p class="diagram-cap" style="margin-top:12px">Relační schéma databáze <code>library</code> z kapitoly 5. <span style="color:var(--yellow);text-decoration:underline">podtržení</span> = primární klíč, <span style="color:var(--cyan);font-style:italic">kurzíva →</span> = cizí klíč.</p>
+<div class="diagram"><svg viewBox="0 0 980 330" role="img" aria-label="Relační schéma library: tabulky propojené cizími klíči" xmlns="http://www.w3.org/2000/svg" style="min-width:760px"><rect width="980" height="330" fill="#04252e"/>
+<g font-family="Consolas,monospace" font-size="13">
+<!-- author -->
+<rect x="20" y="30" width="190" height="104" fill="#062f3a" stroke="#49dfff" stroke-width="2"/><rect x="20" y="30" width="190" height="28" fill="#49dfff" fill-opacity=".2"/>
+<text x="115" y="49" text-anchor="middle" font-family="Arial" font-weight="800" font-size="15" fill="#f7fbfc">author</text>
+<text x="32" y="80" fill="#ffd447" text-decoration="underline">id</text><text x="32" y="102" fill="#f7fbfc">first_name</text><text x="32" y="124" fill="#f7fbfc">last_name</text>
+<!-- book_author -->
+<rect x="390" y="30" width="200" height="104" fill="#062f3a" stroke="#c99aff" stroke-width="2"/><rect x="390" y="30" width="200" height="28" fill="#c99aff" fill-opacity=".2"/>
+<text x="490" y="49" text-anchor="middle" font-family="Arial" font-weight="800" font-size="15" fill="#f7fbfc">book_author</text>
+<text x="402" y="80" fill="#49dfff" text-decoration="underline" font-style="italic">book_id</text><text x="402" y="102" fill="#49dfff" text-decoration="underline" font-style="italic">author_id</text><text x="402" y="124" fill="#f7fbfc">author_order</text>
+<!-- book -->
+<rect x="760" y="30" width="200" height="126" fill="#062f3a" stroke="#ffd447" stroke-width="2"/><rect x="760" y="30" width="200" height="28" fill="#ffd447" fill-opacity=".2"/>
+<text x="860" y="49" text-anchor="middle" font-family="Arial" font-weight="800" font-size="15" fill="#f7fbfc">book</text>
+<text x="772" y="80" fill="#ffd447" text-decoration="underline">id</text><text x="772" y="102" fill="#f7fbfc">isbn</text><text x="772" y="124" fill="#f7fbfc">title</text><text x="772" y="146" fill="#f7fbfc">publication_year</text>
+<!-- reader -->
+<rect x="20" y="180" width="190" height="140" fill="#062f3a" stroke="#a8d65c" stroke-width="2"/><rect x="20" y="180" width="190" height="28" fill="#a8d65c" fill-opacity=".2"/>
+<text x="115" y="199" text-anchor="middle" font-family="Arial" font-weight="800" font-size="15" fill="#f7fbfc">reader</text>
+<text x="32" y="228" fill="#ffd447" text-decoration="underline">id</text><text x="32" y="248" fill="#f7fbfc">card_number</text><text x="32" y="268" fill="#f7fbfc">first_name</text><text x="32" y="288" fill="#f7fbfc">last_name</text><text x="32" y="308" fill="#f7fbfc">email, registration_date</text>
+<!-- loan -->
+<rect x="390" y="180" width="200" height="140" fill="#062f3a" stroke="#ff7d7d" stroke-width="2"/><rect x="390" y="180" width="200" height="28" fill="#ff7d7d" fill-opacity=".2"/>
+<text x="490" y="199" text-anchor="middle" font-family="Arial" font-weight="800" font-size="15" fill="#f7fbfc">loan</text>
+<text x="402" y="228" fill="#ffd447" text-decoration="underline">id</text><text x="402" y="248" fill="#49dfff" font-style="italic">reader_id</text><text x="402" y="268" fill="#49dfff" font-style="italic">book_id</text><text x="402" y="288" fill="#f7fbfc">loan_date, due_date</text><text x="402" y="308" fill="#f7fbfc">return_date</text>
+</g>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#49dfff"/></marker></defs>
+<g fill="none" stroke="#49dfff" stroke-width="2" marker-end="url(#ar)">
+<path d="M590,76 L760,76"/>
+<path d="M390,98 L210,76"/>
+<path d="M390,244 L210,224"/>
+<path d="M590,264 L700,264 L700,100 L760,100"/>
+</g>
+<g font-family="Arial" font-size="12" font-weight="800" fill="#49dfff">
+<text x="675" y="68" text-anchor="middle">book_id → id</text>
+<text x="300" y="74" text-anchor="middle">author_id → id</text>
+<text x="300" y="222" text-anchor="middle">reader_id → id</text>
+<text x="706" y="190">book_id → id</text>
+</g>
+</svg></div>
+<p class="diagram-cap">Šipka vede od cizího klíče (dítě) k primárnímu klíči, na který odkazuje (rodič).</p>
+</div>
+<div class="callout green"><strong>Rozdíl oproti E-R diagramu:</strong> v E-R diagramu je vztah <strong>čára se symboly</strong>. V relačním schématu žádné čáry „samy o sobě“ nejsou — vztah je vyjádřen jen tím, že tabulka obsahuje <strong>cizí klíč</strong>. Šipky v obrázku jsou jen pomůcka pro oko.</div>
+</section>
+
+<!-- ================================================================ ER → REL -->
+<section id="er2rel">
+<div class="eyebrow">10 • TRANSFORMACE</div><h2>Z E-R diagramu na relační schéma</h2>
+<p class="lead">Převod konceptuálního modelu na logický je skoro mechanický. Stačí pět pravidel.</p>
+<div class="panel">
+<div class="step-list">
+<div class="step"><div class="num">1</div><div><h4>Entitní typ → relace</h4><p>Každý obdélník se stane tabulkou se stejným názvem. Atributy → sloupce, identifikátor → <strong>primární klíč</strong>.<br><span class="muted">book, author, reader, loan → 4 tabulky</span></p></div></div>
+<div class="step"><div class="num">2</div><div><h4>Vztah 1:N → cizí klíč na straně N</h4><p>Do tabulky na straně „mnoho“ (vraní stopa) přidáme cizí klíč odkazující na stranu „jedna“. Je-li strana „jedna“ povinná (<span class="sym">||</span>), je FK <code>NOT NULL</code>; je-li nepovinná (<span class="sym">o|</span>), FK smí být <code>NULL</code>.<br><span class="muted">makes: reader 1 — N loan → <code>loan.reader_id NOT NULL</code></span></p></div></div>
+<div class="step"><div class="num">3</div><div><h4>Vztah M:N → vazební relace</h4><p>Vznikne nová tabulka se dvěma cizími klíči; jejich dvojice je obvykle <strong>složený primární klíč</strong>. Atributy vztahu patří sem.<br><span class="muted">writes: book M — N author → <code>book_author(book_id, author_id, author_order)</code></span></p></div></div>
+<div class="step"><div class="num">4</div><div><h4>Vztah 1:1 → cizí klíč s UNIQUE</h4><p>Cizí klíč dáme do jedné z tabulek (obvykle té, kde je vztah nepovinný nebo která vzniká později) a přidáme <code>UNIQUE</code>, aby nemohl odkazovat dvakrát na totéž.<br><span class="muted">např. class 1 — 1 teacher (třídní) → <code>class.homeroom_teacher_id UNIQUE</code></span></p></div></div>
+<div class="step"><div class="num">5</div><div><h4>Omezení → NOT NULL, UNIQUE, CHECK</h4><p>Povinné atributy dostanou <code>NOT NULL</code>, jedinečné <code>UNIQUE</code>, rozsahy <code>CHECK</code>. Co nejde vyjádřit, zůstane jako textové (podnikové) pravidlo.</p></div></div>
+</div>
+</div>
+<div class="grid2" style="margin-top:20px">
+<div class="card"><h4>Proč FK u strany N, a ne u strany 1?</h4><p>Kdyby <code>reader</code> měl sloupec <code>loan_id</code>, vešla by se do něj jen <strong>jedna</strong> výpůjčka. Atomická hodnota = jeden odkaz. Výpůjčka ale patří právě jednomu čtenáři, takže <code>loan.reader_id</code> funguje vždy.</p></div>
+<div class="card yellow"><h4>Proč M:N nejde bez vazební tabulky?</h4><p>Kniha by potřebovala seznam autorů a autor seznam knih — to by porušilo atomicitu. Vazební tabulka ukládá každou dvojici jako <strong>samostatnou n-tici</strong>.</p></div>
+</div>
+</section>
+
+<!-- ================================================================ OPS -->
+<section id="ops">
+<div class="eyebrow">11 • OPERACE</div><h2>S relacemi se počítá: relační algebra</h2>
+<p class="lead">Codd definoval i <strong>operace</strong>, které z relací vyrábějí nové relace. Výsledek dotazu je zase relace — proto můžeme dotazy skládat. SQL je praktický zápis těchto operací.</p>
+<div class="grid4">
+<div class="card"><span class="badge">σ selekce</span><h4>Vyber řádky</h4><p>Jen n-tice, které splňují podmínku.</p><p><code>WHERE publication_year &gt; 2015</code></p></div>
+<div class="card yellow"><span class="badge yellow">π projekce</span><h4>Vyber sloupce</h4><p>Jen některé atributy (duplicity se odstraní).</p><p><code>SELECT DISTINCT title</code></p></div>
+<div class="card green"><span class="badge green">⋈ spojení</span><h4>Spoj podle klíče</h4><p>Spárování n-tic se shodnou hodnotou.</p><p><code>JOIN book ON loan.book_id = book.id</code></p></div>
+<div class="card purple"><span class="badge purple">∪ ∩ −</span><h4>Množinové operace</h4><p>Sjednocení, průnik, rozdíl relací se stejnou strukturou.</p><p><code>UNION</code>, <code>INTERSECT</code>, <code>EXCEPT</code></p></div>
+</div>
+<pre><span class="c">-- Které knihy má teď půjčené Jana Nováková (průkaz 00012345)?</span>
+<span class="k">SELECT</span> b.title, l.loan_date, l.due_date          <span class="c">-- π projekce</span>
+<span class="k">FROM</span> loan l
+<span class="k">JOIN</span> reader r <span class="k">ON</span> l.reader_id = r.id               <span class="c">-- ⋈ spojení přes cizí klíč</span>
+<span class="k">JOIN</span> book   b <span class="k">ON</span> l.book_id   = b.id
+<span class="k">WHERE</span> r.card_number = <span class="s">'00012345'</span>                  <span class="c">-- σ selekce</span>
+  <span class="k">AND</span> l.return_date <span class="k">IS NULL</span>;</pre>
+<div class="callout">Podrobně se dotazování budeme věnovat v kapitolách o SQL. Teď stačí vědět, že <strong>vazby přes hodnoty klíčů</strong> jsou to, co umožňuje data z různých tabulek kdykoli znovu poskládat dohromady.</div>
+</section>
+
+<!-- ================================================================ MISTAKES -->
+<section id="mistakes">
+<div class="eyebrow">POZOR NA TO</div><h2>Časté omyly</h2>
+<div class="grid3">
+<div class="card red"><h4>„Relace = vztah“</h4><p>V relačním modelu je relace <strong>tabulka</strong>. Vztah mezi tabulkami vyjadřuje <strong>cizí klíč</strong>.</p></div>
+<div class="card red"><h4>Seznam v buňce</h4><p><code>authors = 'Čapek, Hašek'</code> porušuje atomicitu. Více hodnot = další tabulka.</p></div>
+<div class="card red"><h4>FK s jiným typem</h4><p><code>book.id INT UNSIGNED</code> a <code>loan.book_id INT</code> — domény nesouhlasí, MySQL cizí klíč nevytvoří (errno 150).</p></div>
+<div class="card yellow"><h4>NULL jako 0 nebo ''</h4><p>Nevrácená výpůjčka nemá <code>return_date = '0000-00-00'</code>, ale <code>NULL</code>. A hledá se přes <code>IS NULL</code>.</p></div>
+<div class="card yellow"><h4>Jméno jako klíč</h4><p><code>{first_name, last_name}</code> není kandidátní klíč — jmenovci existují. Klíč musí platit pro <strong>všechna možná</strong> data, ne jen pro ta dnešní.</p></div>
+<div class="card yellow"><h4>Spoléhání na pořadí řádků</h4><p>„Poslední řádek je nejnovější výpůjčka“ — ne. Pořadí neexistuje, dokud nenapíšeš <code>ORDER BY</code>.</p></div>
+<div class="card"><h4>FK na špatné straně</h4><p><code>reader.loan_id</code> místo <code>loan.reader_id</code>. Cizí klíč patří vždy na stranu <strong>N</strong>.</p></div>
+<div class="card"><h4>Počítané hodnoty v datech</h4><p>Sloupec <code>loan_count</code> u čtenáře se snadno rozejde se skutečností. Počet zjistíme dotazem <code>COUNT(*)</code>.</p></div>
+<div class="card"><h4>Klíč z dat, která se mění</h4><p>E-mail nebo telefon jako PK — změní se a musíme přepsat všechny odkazy. Lepší je umělé <code>id</code> + <code>UNIQUE</code>.</p></div>
+</div>
+</section>
+
+<!-- ================================================================ TASK -->
+<section id="task">
+<div class="eyebrow">PROCVIČENÍ</div><h2>Úkol: relační schéma databáze GYM</h2>
+<p class="lead">Vezmi svůj E-R diagram fitness centra <strong>gym</strong> (procvičení ke kapitole 5) a převeď ho na relační schéma podle pěti pravidel transformace.</p>
+<div class="panel">
+<div class="step-list">
+<div class="step"><div class="num">1</div><div><h4>Relace</h4><p class="muted">Vypiš všechny relace ve tvaru <code>nazev(atribut, atribut, …)</code>.</p></div></div>
+<div class="step"><div class="num">2</div><div><h4>Klíče</h4><p class="muted">Podtrhni primární klíče. Vypiš všechny kandidátní a alternativní klíče.</p></div></div>
+<div class="step"><div class="num">3</div><div><h4>Cizí klíče</h4><p class="muted">Označ cizí klíče šipkou a u každého rozhodni: smí být NULL? Jakou akci <code>ON DELETE</code> zvolíš?</p></div></div>
+<div class="step"><div class="num">4</div><div><h4>Domény</h4><p class="muted">U každého atributu napiš doménu slovy a jak ji vynutíš (typ, <code>NOT NULL</code>, <code>UNIQUE</code>, <code>CHECK</code>).</p></div></div>
+</div>
+<details>
+<summary>Zobrazit možné řešení</summary>
+<div class="schema-line"><span class="rn">member</span>(<span class="pk">id</span>, card_number, first_name, last_name, birth_date, phone)</div>
+<div class="schema-line"><span class="rn">trainer</span>(<span class="pk">id</span>, first_name, last_name, email)</div>
+<div class="schema-line"><span class="rn">room</span>(<span class="pk">id</span>, name, capacity)</div>
+<div class="schema-line"><span class="rn">lesson</span>(<span class="pk">id</span>, <span class="fk">trainer_id</span> → trainer, <span class="fk">room_id</span> → room, name, start_at, end_at, price)</div>
+<div class="schema-line"><span class="rn">reservation</span>(<span class="pk"><span class="fk">member_id</span></span> → member, <span class="pk"><span class="fk">lesson_id</span></span> → lesson, registered_at, attended)</div>
+<ul style="margin-top:12px">
+<li>Alternativní klíče: <code>member.card_number</code>, <code>trainer.email</code>, <code>room.name</code> (<code>UNIQUE NOT NULL</code>).</li>
+<li><code>lesson.trainer_id</code> a <code>room_id</code> jsou <code>NOT NULL</code> (právě jeden trenér, právě jeden sál), <code>ON DELETE RESTRICT</code>.</li>
+<li><code>reservation</code> má složený PK — člen se na lekci přihlásí nejvýše jednou (R6). Smazání lekce může přihlášky smazat (<code>CASCADE</code>), nebo ho zakázat (<code>RESTRICT</code>) — rozhodnutí je na zadavateli.</li>
+<li><code>phone</code> a <code>attended</code> smí být <code>NULL</code>. <code>capacity</code>: <code>CHECK (capacity &gt;= 1)</code>, <code>price</code>: <code>CHECK (price &gt;= 0)</code>, <code>CHECK (end_at &gt; start_at)</code>.</li>
+<li>R7 (kapacita sálu) je podnikové pravidlo — CHECK ho nevyjádří.</li>
+</ul>
+</details>
+</div>
+
+<div class="panel" style="margin-top:20px">
+<h3>Kontrolní otázky</h3>
+<details><summary>1. Co je relace a čím se liší od běžné tabulky v Excelu?</summary><p>Relace je množina n-tic nad danými doménami. Na rozdíl od tabulky v Excelu nesmí mít duplicitní řádky, na pořadí řádků a sloupců nezáleží, hodnoty jsou atomické a všechny hodnoty sloupce patří do jedné domény.</p></details>
+<details><summary>2. Jaký je rozdíl mezi atributem, doménou a údajem?</summary><p>Atribut je pojmenovaný sloupec (<code>title</code>). Doména je množina hodnot, které v něm smí být (texty do 200 znaků). Údaj je jedna konkrétní hodnota atributu v jedné n-tici (<code>'Krakatit'</code>).</p></details>
+<details><summary>3. Co je stupeň a co kardinalita relace?</summary><p>Stupeň je počet atributů (sloupců), kardinalita relace je počet n-tic (řádků). Stupeň se mění jen změnou struktury, kardinalita s každým INSERT / DELETE.</p></details>
+<details><summary>4. Jaký je rozdíl mezi superklíčem, kandidátním a primárním klíčem?</summary><p>Superklíč jednoznačně určuje n-tici, může mít atributy navíc. Kandidátní klíč je minimální superklíč. Primární klíč je ten kandidátní klíč, který jsme vybrali jako hlavní identifikátor; ostatní kandidátní klíče jsou alternativní.</p></details>
+<details><summary>5. Co říká referenční integrita?</summary><p>Hodnota cizího klíče je buď NULL, nebo musí existovat jako hodnota klíče v odkazované relaci. Odkaz nesmí vést „do prázdna“.</p></details>
+<details><summary>6. Proč nelze v SQL napsat WHERE email = NULL?</summary><p>Porovnání s NULL dává UNKNOWN, ne TRUE, takže žádný řádek nevyhoví. Správně je <code>WHERE email IS NULL</code>.</p></details>
+<details><summary>7. Jak se do relačního modelu převede vztah M:N?</summary><p>Vznikne vazební relace se dvěma cizími klíči, které dohromady tvoří složený primární klíč. Atributy vztahu (např. <code>author_order</code>) patří do ní.</p></details>
+</div>
+
+<div class="callout green" style="margin-top:22px"><strong>Shrnutí:</strong> relace = tabulka s pravidly · atribut = sloupec s doménou · n-tice = řádek (entita) · údaj = jedna atomická hodnota · klíč odliší n-tice · cizí klíč vyjadřuje vztah přes hodnoty · integritu hlídá databáze: entitní, doménová, referenční.</div>
+</section>
+
+<footer>Výukový materiál • Databáze • 2. ročník • Kapitola 6 — Relační model dat</footer>
+</main>
+<script>
+const links=[...document.querySelectorAll('nav a')], sections=[...document.querySelectorAll('main section[id]')];
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{
+ if(e.isIntersecting) links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id));
+}),{rootMargin:'-22% 0px -68% 0px'});
+sections.forEach(s=>obs.observe(s));
+links.forEach(a=>a.addEventListener('click',()=>{if(innerWidth<=1000)document.querySelector('aside').style.display='none'}));
+
+/* anatomie relace */
+const ANAT={
+ relation:['Relace','Celá tabulka <code>book</code> — <strong>množina všech n-tic</strong> (knih) se stejnou strukturou. Relace má jméno a mění se v čase: každý INSERT nebo DELETE vytvoří novou množinu n-tic.'],
+ schema:['Schéma relace','Hlavička tabulky: <strong>jméno relace + seznam atributů s doménami</strong>, zapisujeme <code>book(id, isbn, title, publication_year)</code>. Schéma se mění jen výjimečně (<code>ALTER TABLE</code>), data neustále.'],
+ attr:['Atribut','Pojmenovaný sloupec — jedna <strong>vlastnost</strong>, kterou o každé knize evidujeme. Zvýrazněn je atribut <code>title</code>. V relaci se jména atributů nesmí opakovat a na jejich pořadí nezáleží.'],
+ domain:['Doména atributu','Množina <strong>přípustných hodnot</strong> atributu. Doména <code>publication_year</code> = celá čísla 1450–2100 (nebo neznámo). V MySQL ji vyjádříme datovým typem <code>SMALLINT UNSIGNED</code> a omezením <code>CHECK</code>.'],
+ tuple:['N-tice (záznam, řádek)','Jeden řádek = jedna <strong>entita</strong>, tady kniha <em>Válka s mloky</em>. N-tice obsahuje pro každý atribut právě jednu hodnotu. Relace o 4 atributech má „čtveřice“, obecně n-tice.'],
+ value:['Údaj (hodnota atributu)','Průsečík n-tice a atributu: <code>\'Krakatit\'</code> je údaj atributu <code>title</code> v n-tici s <code>id = 3</code>. Údaj musí být <strong>atomický</strong> — jedna hodnota z domény.'],
+ key:['Klíč','<code>id</code> i <code>isbn</code> jednoznačně určují každou knihu — oba jsou <strong>kandidátní klíče</strong>. Za <strong>primární klíč</strong> volíme umělé <code>id</code>, <code>isbn</code> je alternativní klíč (<code>UNIQUE</code>).'],
+ null:['NULL','U knihy <em>Povídky z jedné kapsy</em> rok vydání neznáme. Není to 0 ani prázdný text — je to <code>NULL</code>, značka chybějící hodnoty. Povolíme ji jen tam, kde to zadání dovoluje.'],
+ degree:['Stupeň a kardinalita','<strong>Stupeň</strong> relace = počet atributů = <strong>4</strong> (mění se jen se strukturou). <strong>Kardinalita relace</strong> = počet n-tic = <strong>5</strong> (mění se s každým vložením nebo smazáním).']
+};
+const t=document.getElementById('anatTable'), out=document.getElementById('anatOut');
+document.querySelectorAll('#anatBtns button').forEach(b=>b.addEventListener('click',()=>{
+ const h=b.dataset.h, on=!b.classList.contains('on');
+ document.querySelectorAll('#anatBtns button').forEach(x=>x.classList.remove('on'));
+ t.className='rel';
+ if(on){b.classList.add('on'); t.classList.add('h-'+(h==='degree'?'relation':h)); out.innerHTML='<h4>'+ANAT[h][0]+'</h4><p>'+ANAT[h][1]+'</p>';}
+ else out.innerHTML='<h4>Vyber pojem</h4><p>Kliknutím na tlačítko nahoře se zvýrazní odpovídající část tabulky a zobrazí se vysvětlení.</p>';
+}));
+</script>
+</body>
+</html>
